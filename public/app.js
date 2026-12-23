@@ -5,11 +5,11 @@ const t = {
   title: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
   intro: (h) => `${h ? h + ' hat' : 'Wir haben'} ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.`,
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
-  emojis: 'Emoji einfügen', veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
+  emojis: 'Emoji einfügen', veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
   add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
   weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
-  chosen: 'Dein Abend', none: 'Wähle einen Tag im Kalender', name: 'Dein Name', contact: 'Deine Handynummer', contactWhy: 'Für die Bestätigung per WhatsApp. Andere Gäste sehen sie nicht.', message: (h) => h ? `Eine persönliche Nachricht an ${h}` : 'Eine persönliche Nachricht', messageHint: 'Festtagsgrüsse, ein Wunsch, eine Erinnerung', messageSeen: 'Andere Gäste sehen das nicht.', optional: '(freiwillig)', send: 'Sandy, hol den Tisch! 🐕', sending: 'Sandy rennt los 🐕💨',
+  chosen: 'Dein Abend', none: 'Wähle einen Tag im Kalender', name: 'Dein Name', contact: 'Deine Handynummer', message: (h) => h ? `Eine persönliche Nachricht an ${h}` : 'Eine persönliche Nachricht', messageHint: 'Festtagsgrüsse, ein Wunsch, eine Erinnerung', optional: '(freiwillig)', send: 'Sandy, hol den Tisch! 🐕', sending: 'Sandy rennt los 🐕💨',
   sent: 'Super, vielen Dank für deine Buchung!',
   sentText: (h) => `Das fleissige Helferlein Sandy hat schon den Bleistift gespitzt und hängt sich gleich ans Telefon. Sandy kümmert sich um die Reservation und meldet sich bei dir per WhatsApp, ob es geklappt hat. ${h ? `Du und ${h} müsst` : 'Ihr müsst'} nur noch Hunger mitbringen.`,
   signed: 'Sandy, Sekretariat für kulinarische Angelegenheiten',
@@ -81,9 +81,9 @@ function open(id) {
   $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${esc(r.name)}${leaf(r)}</h2><p>${esc(r.de)}<br>${esc(r.address)}${url ? `<br><a href="${esc(url)}" target="_blank" rel="noopener">${s.site}</a>` : ''}</p></div><button type="button" class="plain" data-close>${s.close}</button></div>
   <div class="dbody"><div><div class="month"><button type="button" id="prev" aria-label="${s.prev}">&larr;</button><h3 id="month" aria-live="polite"></h3><button type="button" id="next" aria-label="${s.next}">&rarr;</button></div><div class="cal" id="cal"></div><p class="note hint">${s.crossed}</p></div>
   <form id="form"><div><b>${s.chosen}</b><p id="chosen" aria-live="polite"></p><p id="weekend" class="note" hidden>${s.weekend}</p></div>
-  <div><label for="name">${s.name}</label><input id="name" autocomplete="name" maxlength="80" aria-describedby="seen" required><p class="note" id="seen">${s.seen}</p></div>
-  <div><label for="contact">${s.contact}</label><input id="contact" type="tel" autocomplete="tel" maxlength="120" aria-describedby="why" required><p class="note" id="why">${s.contactWhy}</p></div>
-  <div><label for="message">${esc(s.message(state.host))} <span class="note">${s.optional}</span></label><textarea id="message" maxlength="1000" rows="4" placeholder="${s.messageHint}" aria-describedby="private"></textarea><div class="emojis" role="group" aria-label="${s.emojis}">${EMOJIS.map((e) => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div><p class="note" id="private">${s.messageSeen}</p></div>
+  <div><label for="name">${s.name}</label><input id="name" autocomplete="name" maxlength="80" required></div>
+  <div><label for="contact">${s.contact}</label><input id="contact" type="tel" autocomplete="tel" maxlength="120" required></div>
+  <div><label for="message">${esc(s.message(state.host))} <span class="note">${s.optional}</span></label><textarea id="message" maxlength="1000" rows="4" placeholder="${s.messageHint}"></textarea><div class="emojis" role="group" aria-label="${s.emojis}">${EMOJIS.map((e) => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div></div>
   <p id="formError" class="error" role="alert"></p><button id="send">${s.send}</button></form></div>`;
   $('name').value = store.get('name') || ''; $('contact').value = store.get('contact') || '';
   drawMonth();
