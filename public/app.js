@@ -1,3 +1,4 @@
+import { drawMap } from './map.js';
 import { FIRST_DAY, LAST_DAY, LEAD_DAYS, addDays, weekday, whyNot } from './dates.js';
 
 const T = {
@@ -6,7 +7,7 @@ const T = {
     intro: (h) => `${h || 'Your host'} has a book of restaurants to eat through. Pick one, pick an evening, and you have a date.`,
     loading: 'Loading the restaurants', gate: 'This page is by invitation', gateText: 'Type the password you were given.', code: 'Password', enter: 'Open',
     choose: 'Choose a restaurant', count: (n) => n === 1 ? 'One restaurant is still free. Each can be visited once.' : `${n} restaurants are still free. Each can be visited once.`,
-    pick: 'Pick a date', gone: 'Taken', takenOn: (d) => `Taken, ${d}`, used: 'Already visited', mine: 'Your dinners',
+    pick: 'Pick a date', open: 'not confirmed yet', far: 'Gasthof Gyrenbad (8) is about 35 km out of the city. Zoom out to see it.', seen: 'Everyone with the password sees your name and date.', used: 'Already visited', mine: 'Your dinners',
     pending: 'Waiting for confirmation', confirmed: 'Confirmed', declined: 'Declined', cancelled: 'Cancelled', cancel: 'Cancel dinner', cancelSure: 'Yes, cancel it', add: 'Add to calendar',
     close: 'Close', prev: 'Previous month', next: 'Next month', crossed: (n) => `Crossed-out days are not available: the restaurant is closed, or the evening is taken. Dinners start ${n} days from today.`,
     weekend: 'Voucher tables can be limited on Fridays and Saturdays, so this evening may need a second try.',
@@ -20,7 +21,7 @@ const T = {
     intro: (h) => `${h ? h + ' hat' : 'Wir haben'} ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und wir gehen essen.`,
     loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
     choose: 'Wähle ein Restaurant', count: (n) => n === 1 ? 'Ein Restaurant ist noch frei. Jedes geht nur einmal.' : `${n} Restaurants sind noch frei. Jedes geht nur einmal.`,
-    pick: 'Datum wählen', gone: 'Vergeben', takenOn: (d) => `Vergeben, ${d}`, used: 'Schon besucht', mine: 'Deine Abendessen',
+    pick: 'Datum wählen', open: 'noch nicht bestätigt', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: 'Deine Abendessen',
     pending: 'Wartet auf Bestätigung', confirmed: 'Bestätigt', declined: 'Abgesagt', cancelled: 'Von dir abgesagt', cancel: 'Absagen', cancelSure: 'Ja, absagen', add: 'In den Kalender',
     close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: (n) => `Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, oder der Abend ist vergeben. Frühestens in ${n} Tagen.`,
     weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
@@ -78,9 +79,12 @@ function draw() {
     return `<li><div><strong>${esc(name(b.restaurant_id))}</strong>${esc(long(b.date))}<br><span class="note">${esc(s[b.status])}</span></div>${active ? `<div class="acts"><button class="plain" data-ics="${esc(b.token)}">${s.add}</button><button class="plain" data-cancel="${esc(b.token)}">${s.cancel}</button></div>` : ''}</li>`;
   }).join('');
   const free = (r) => !r.used && !r.taken;
+  const who = (r) => (r.taken ? `<b>${esc(r.taken.name)}</b><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}${r.taken.status === 'pending' ? `<br><span class="note">${s.open}</span>` : ''}` : `<span class="note">${s.used}</span>`);
   $('chooseTitle').textContent = s.choose; $('count').textContent = s.count(state.restaurants.filter(free).length);
-  $('list').innerHTML = state.restaurants.map((r) => `<li class="row${free(r) ? '' : ' taken'}"><h3>${esc(r.name)}</h3><p>${esc(r[lang])}<span class="note">${esc(r.address)}</span></p>${
-    free(r) ? `<button data-pick="${esc(r.id)}" aria-label="${esc(`${s.pick}: ${r.name}`)}"${state.paused ? ' disabled' : ''}>${s.pick}</button>` : `<span class="note">${esc(r.used ? s.used : s.takenOn(fmt(r.taken, { day: 'numeric', month: 'short' })))}</span>`}</li>`).join('');
+  $('list').innerHTML = state.restaurants.map((r) => `<li class="row${free(r) ? '' : ' taken'}"><h3><span class="num">${r.number}</span>${esc(r.name)}</h3><p>${esc(r[lang])}<span class="note">${esc(r.address)}</span></p>${
+    free(r) ? `<button data-pick="${esc(r.id)}" aria-label="${esc(`${s.pick}: ${r.name}`)}"${state.paused ? ' disabled' : ''}>${s.pick}</button>` : `<div class="who">${who(r)}</div>`}</li>`).join('');
+  $('far').textContent = s.far;
+  drawMap($('map'), state.restaurants, (r) => `<b>${esc(r.name)}</b><br>${esc(r.address)}<br>${free(r) ? (state.paused ? '' : `<button data-pick="${esc(r.id)}">${s.pick}</button>`) : who(r)}`);
 }
 
 function open(id) {
@@ -93,7 +97,7 @@ function open(id) {
   <div class="dbody"><div><div class="month"><button type="button" id="prev" aria-label="${s.prev}">&larr;</button><h3 id="month" aria-live="polite"></h3><button type="button" id="next" aria-label="${s.next}">&rarr;</button></div><div class="cal" id="cal"></div><p class="note hint">${esc(s.crossed(LEAD_DAYS))}</p></div>
   <form id="form"><div><b>${s.chosen}</b><p id="chosen" aria-live="polite"></p><p id="weekend" class="note" hidden>${s.weekend}</p></div>
   <fieldset><legend>${s.guests}</legend><div class="picks">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="guests" value="${n}"${n === 1 ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>
-  <div><label for="name">${s.name}</label><input id="name" autocomplete="name" maxlength="80" required></div>
+  <div><label for="name">${s.name}</label><input id="name" autocomplete="name" maxlength="80" aria-describedby="seen" required><p class="note" id="seen">${s.seen}</p></div>
   <div><label for="contact">${s.contact}</label><input id="contact" maxlength="120" required></div>
   <div><label for="message">${s.message} <span class="note">${s.optional}</span></label><textarea id="message" maxlength="500"></textarea></div>
   <p id="formError" class="error" role="alert"></p><button id="send">${s.send}</button></form></div>`;
@@ -158,7 +162,7 @@ $('gateForm').onsubmit = async (e) => {
   } catch (err) { problem = err.message; draw(); }
   $('codeButton').disabled = false;
 };
-$('list').onclick = (e) => { const b = e.target.closest('[data-pick]'); if (b) open(b.dataset.pick); };
+$('choose').onclick = (e) => { const b = e.target.closest('[data-pick]'); if (b) open(b.dataset.pick); };
 $('mineList').onclick = async (e) => {
   const ics = e.target.closest('[data-ics]'), c = e.target.closest('[data-cancel]');
   if (ics) calendarFile(state.mine.find((b) => b.token === ics.dataset.ics));

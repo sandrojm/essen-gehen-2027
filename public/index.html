@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Dinner in Zürich</title>
 <link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,7 +32,7 @@
   <section id="gate" class="gate" hidden><h2 id="gateTitle"></h2><p id="gateText"></p>
     <form id="gateForm"><div><label for="code" id="codeLabel"></label><input id="code" type="password" autocomplete="current-password" required></div><button id="codeButton"></button></form></section>
   <section id="mine" hidden><h2 id="mineTitle"></h2><ul id="mineList"></ul></section>
-  <section id="choose" hidden><h2 id="chooseTitle"></h2><p id="count" class="note"></p><ul id="list"></ul></section>
+  <section id="choose" hidden><h2 id="chooseTitle"></h2><p id="count" class="note"></p><div id="map"></div><p id="far" class="note"></p><ul id="list"></ul></section>
 </div></main>
 <dialog id="dialog" aria-labelledby="dTitle"></dialog>
 <script type="module" src="app.js"></script>

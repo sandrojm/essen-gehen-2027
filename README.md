@@ -2,7 +2,7 @@
 
 A private page where friends sign up for dinner at one of the restaurants in the *Essen gehn! Zürich 2026/27* voucher book. One password opens the friends' view, another opens the host's view.
 
-It runs on Vercel: static files in `public/`, one function in `api/`, and a Neon Postgres database. The tables are created on the first visit.
+It runs on Vercel: static files in `public/`, one function in `api/`, and a Supabase Postgres database. The tables are created on the first visit.
 
 ## Rules the page follows
 
@@ -11,6 +11,10 @@ It runs on Vercel: static files in `public/`, one function in `api/`, and a Neon
 - Dates run to 30 November 2027, when the vouchers end, and start three days from today. New Year's Eve is closed, because vouchers do not combine with special event menus.
 - Evenings (18:00 to 22:00) that are busy in the connected calendar are closed. It is read again when someone opens the page and the last answer is over 15 minutes old. All-day entries count only when they name `CALENDAR_PERSON`. Entries marked "free", birthdays and school holidays never count. Friends never see the reason.
 - A sign-up holds its place until the host confirms or declines it. The table itself is booked with the restaurant by the host.
+
+- Everyone with the friends' password sees who is going where and when. Contact details and messages are only in the host's view.
+
+The map tiles come from swisstopo.
 
 ## Settings
 
@@ -21,7 +25,7 @@ Set these in the Vercel project under **Settings, Environment Variables**, then 
 | `FRIENDS_PASSWORD` | Opens the friends' view |
 | `HOST_PASSWORD` | Opens the host's view. Must differ from the other one |
 | `HOST_NAME` | First name shown on the page |
-| `DATABASE_URL` | Added by Vercel when you connect a Neon database under **Storage** |
+| `POSTGRES_URL` | Added by Vercel when you connect a Supabase project under **Storage** |
 | `CALENDAR_URL` | Optional. Google Calendar's "Secret address in iCal format" |
 | `CALENDAR_PERSON` | Optional. Name that makes an all-day entry count |
 

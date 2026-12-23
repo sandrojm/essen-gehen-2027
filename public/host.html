@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Dinners</title>
 <link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="host">
@@ -14,6 +15,7 @@
   <p id="status" role="status" class="error"></p>
   <div id="content" hidden>
     <section><h2 data-t="signups"></h2><div id="bookings"></div></section>
+    <section><h2 data-t="map"></h2><div id="map"></div><p class="note" data-t="far"></p></section>
     <section><h2 data-t="calendar"></h2><div id="calendar"></div></section>
     <section><h2 data-t="blocked"></h2><div id="blocked"></div>
       <form class="inline" id="blockForm"><div><label for="first" data-t="from"></label><input id="first" type="date" min="2026-12-01" max="2027-11-30" required></div><div><label for="last" data-t="to"></label><input id="last" type="date" min="2026-12-01" max="2027-11-30" required></div><button data-t="block"></button></form></section>

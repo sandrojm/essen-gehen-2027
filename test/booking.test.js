@@ -56,6 +56,7 @@ test('a booking takes its restaurant and its evening, and frees them again', asy
   assert.equal((await book('capet', day)).error, 'date_taken');
   const state = await call('/api/state', { tokens: [first.token] });
   assert.equal(state.mine[0].status, 'pending');
+  assert.deepEqual(state.restaurants.find((r) => r.id === 'zebra').taken, { date: day, name: 'Ana', status: 'pending' });
   assert.ok(!JSON.stringify({ ...state, mine: [] }).includes('ana@example.com'));
   assert.equal((await call('/api/cancel', { token: first.token })).status, 200);
   assert.equal((await book('capet', day)).status, 201);

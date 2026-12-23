@@ -18,7 +18,7 @@ http.createServer(async (req, res) => {
   }
   const name = url.pathname === '/' ? 'index.html' : url.pathname === '/host' ? 'host.html' : url.pathname.slice(1);
   try {
-    if (!/^[\w-]+\.\w+$/.test(name)) throw new Error('not found');
+    if (!/^([\w-]+\/)?[\w-]+\.\w+$/.test(name)) throw new Error('not found');
     const file = await readFile(new URL(name, pub));
     res.writeHead(200, { 'content-type': TYPES[name.split('.').pop()] || 'application/octet-stream' }).end(file);
   } catch { res.writeHead(404).end('Not found'); }

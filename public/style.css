@@ -85,3 +85,13 @@ summary{cursor:pointer;min-height:44px;font-weight:600;padding-block:10px}
  .card,.host form.grid{grid-template-columns:1fr}
 }
 .host #lang{position:static}
+#map{height:min(520px,70vh);margin-top:22px;border-radius:8px;background:var(--field);z-index:0;font:inherit}
+#map+.note{margin-top:8px}
+.pin{display:grid;place-items:center;border-radius:50%;background:var(--red);color:#2a0600;border:2px solid #fff;box-shadow:0 2px 5px rgb(4 14 48/.45);font-weight:700;font-size:13px}
+.pin-taken{background:var(--deep);color:#fff}
+#map .leaflet-popup-content{font:16px/1.45 Familjen,system-ui,sans-serif;margin:14px 18px}
+#map .leaflet-popup-content button{margin-top:10px}
+#map .leaflet-popup-content-wrapper,#map .leaflet-popup-tip{background:var(--bg);color:var(--ink)}
+.num{display:inline-block;min-width:1.7em;color:var(--soft);font-weight:400}
+.row h3{padding-left:1.7em;text-indent:-1.7em}.num{text-indent:0}
+.who{text-align:right;line-height:1.35}

@@ -19,6 +19,15 @@ const SCHEMA = `DO $$ BEGIN
   CREATE TABLE IF NOT EXISTS opened (date TEXT PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS calendar (id INTEGER PRIMARY KEY CHECK (id = 1), days TEXT, read_at TEXT, tried_at BIGINT NOT NULL, error TEXT);
   CREATE TABLE IF NOT EXISTS wrong_passwords (ip TEXT NOT NULL, at BIGINT NOT NULL);
+  -- Supabase also offers tables over its public web API. With row security on and no policies,
+  -- that way in stays shut; this server connects as the owner and is not affected.
+  ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE blocked ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE extra_restaurants ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE used ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE opened ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE calendar ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE wrong_passwords ENABLE ROW LEVEL SECURITY;
 END $$`;
 // `db` is a function (sql, params) that resolves to the rows.
 const ready = new WeakMap();
@@ -99,18 +108,18 @@ async function load(env) {
     db('SELECT id, data FROM extra_restaurants ORDER BY created_at'),
     db('SELECT restaurant_id FROM used'),
     db('SELECT id, first, last FROM blocked ORDER BY first'),
-    db(`SELECT restaurant_id, date FROM bookings WHERE status IN ('pending', 'confirmed')`),
+    db(`SELECT restaurant_id, date, name, status FROM bookings WHERE status IN ('pending', 'confirmed')`),
     currentCalendar(env),
     db('SELECT date FROM opened'),
   ]);
   const openedDays = new Set(opened.map((o) => o.date));
   const calendarDays = (cal?.days ? JSON.parse(cal.days) : []).map((d) => ({ ...d, opened: openedDays.has(d.date) }));
   const usedIds = new Set(used.map((u) => u.restaurant_id));
-  const taken = new Map(active.map((b) => [b.restaurant_id, b.date]));
+  const taken = new Map(active.map((b) => [b.restaurant_id, { date: b.date, name: b.name, status: b.status }]));
   return {
     today: todayInZurich(),
     restaurants: [...RESTAURANTS, ...extra.map((e) => ({ ...JSON.parse(e.data), id: e.id, added: true }))]
-      .map((r) => ({ ...r, used: usedIds.has(r.id), taken: taken.get(r.id) || null })),
+      .map((r, i) => ({ ...r, number: i + 1, used: usedIds.has(r.id), taken: taken.get(r.id) || null })),
     busy: active.map((b) => b.date),
     blocked: [...blocked.map((b) => [b.first, b.last]), ...calendarDays.filter((d) => !d.opened).map((d) => [d.date, d.date])],
     // Until the calendar has been read once, no evening is known to be free.
@@ -207,6 +216,10 @@ export async function handle(request, env) {
   try {
     if (!env.db) refuse(503, 'not_configured');
     await prepare(env.db);
+    if (path === '/api/daily') { // called once a day by Vercel: keeps a free database awake and the calendar fresh
+      await currentCalendar(env);
+      return json({ ok: true });
+    }
     return await (path === '/api/host' || path.startsWith('/api/host/') ? hostApi : guestApi)(request, env, path);
   } catch (e) {
     if (e instanceof Refusal) return json({ error: e.message }, e.status);
