@@ -35,8 +35,8 @@ main h2{font-size:32px;margin-bottom:6px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 #list{margin-top:22px;border-top:2px solid var(--ink)}
 #list li{border-bottom:1px solid var(--line)}
-.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) 150px;gap:4px 24px;align-items:center;padding:16px 0}
-.row h3{font-size:24px}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) 180px;gap:4px 24px;align-items:center;padding:16px 0}
+.row h3{font-size:24px}.row button{white-space:nowrap}
 .row .note{display:block}
 .row>:last-child{justify-self:end}
 .taken h3,.taken p{color:var(--soft)}.taken h3{text-decoration:line-through;text-decoration-thickness:2px}
