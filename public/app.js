@@ -9,9 +9,11 @@ const t = {
   pending: 'Wartet auf Bestätigung', confirmed: 'Bestätigt', declined: 'Abgesagt', cancelled: 'Von dir abgesagt', cancel: 'Absagen', cancelSure: 'Ja, absagen', add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
   weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
-  chosen: 'Dein Abend', none: 'Wähle einen Tag im Kalender', name: 'Dein Name', contact: 'Telefon oder E-Mail', message: (h) => h ? `Eine persönliche Nachricht an ${h}` : 'Eine persönliche Nachricht', messageHint: 'Festtagsgrüsse, ein Wunsch, eine Erinnerung', messageSeen: 'Andere Gäste sehen das nicht.', optional: '(freiwillig)', send: 'Abendessen anfragen', sending: 'Wird gesendet',
-  sent: 'Deine Anfrage ist da', sentText: 'Restaurant und Abend sind für dich vorgemerkt. Um die Reservation kümmern wir uns. Sobald der Tisch gebucht ist, steht auf dieser Seite «Bestätigt», wenn du sie in diesem Browser öffnest.',
-  tell: 'Kurz Bescheid geben', tellText: (r, d) => `Ich habe mich zum Essen eingetragen: ${r}, ${d}!`, done: 'Fertig', site: 'Website',
+  chosen: 'Dein Abend', none: 'Wähle einen Tag im Kalender', name: 'Dein Name', contact: 'Deine Handynummer', contactWhy: 'Für die Bestätigung per WhatsApp. Andere Gäste sehen sie nicht.', message: (h) => h ? `Eine persönliche Nachricht an ${h}` : 'Eine persönliche Nachricht', messageHint: 'Festtagsgrüsse, ein Wunsch, eine Erinnerung', messageSeen: 'Andere Gäste sehen das nicht.', optional: '(freiwillig)', send: 'Abendessen anfragen', sending: 'Wird gesendet',
+  sent: 'Super, vielen Dank für deine Buchung!',
+  sentText: (h) => `Das fleissige Helferlein Sandy hat schon den Bleistift gespitzt und hängt sich gleich ans Telefon. Sandy kümmert sich um die Reservation und meldet sich bei dir per WhatsApp, ob es geklappt hat. ${h ? `Du und ${h} müsst` : 'Ihr müsst'} nur noch Hunger mitbringen.`,
+  signed: 'Sandy, Sekretariat für kulinarische Angelegenheiten',
+  done: 'Fertig', site: 'Website',
   errors: { wrong_code: 'Dieses Passwort stimmt nicht. Versuch es nochmals.', too_many_tries: 'Zu viele falsche Versuche. Bitte warte 15 Minuten.', restaurant_taken: 'Dieses Restaurant wurde gerade vergeben. Bitte wähle ein anderes.', date_taken: 'Dieser Abend wurde gerade vergeben. Bitte wähle einen anderen Tag.', date_unavailable: 'Das Restaurant hat an diesem Abend zu. Bitte wähle einen anderen Tag.', invalid: 'Etwas fehlt oder ist zu lang. Bitte prüfe das Formular.', paused: 'Die Anmeldung ist noch nicht offen. Versuch es später nochmals.', not_configured: 'Diese Seite ist noch nicht eingerichtet.', pickDate: 'Wähle zuerst einen Tag im Kalender.', server: 'Das hat nicht geklappt. Versuch es gleich nochmals.' },
 };
 const $ = (id) => document.getElementById(id);
@@ -75,7 +77,7 @@ function open(id) {
   <div class="dbody"><div><div class="month"><button type="button" id="prev" aria-label="${s.prev}">&larr;</button><h3 id="month" aria-live="polite"></h3><button type="button" id="next" aria-label="${s.next}">&rarr;</button></div><div class="cal" id="cal"></div><p class="note hint">${s.crossed}</p></div>
   <form id="form"><div><b>${s.chosen}</b><p id="chosen" aria-live="polite"></p><p id="weekend" class="note" hidden>${s.weekend}</p></div>
   <div><label for="name">${s.name}</label><input id="name" autocomplete="name" maxlength="80" aria-describedby="seen" required><p class="note" id="seen">${s.seen}</p></div>
-  <div><label for="contact">${s.contact}</label><input id="contact" maxlength="120" required></div>
+  <div><label for="contact">${s.contact}</label><input id="contact" type="tel" autocomplete="tel" maxlength="120" aria-describedby="why" required><p class="note" id="why">${s.contactWhy}</p></div>
   <div><label for="message">${esc(s.message(state.host))} <span class="note">${s.optional}</span></label><textarea id="message" maxlength="1000" rows="4" placeholder="${s.messageHint}" aria-describedby="private"></textarea><p class="note" id="private">${s.messageSeen}</p></div>
   <p id="formError" class="error" role="alert"></p><button id="send">${s.send}</button></form></div>`;
   $('name').value = store.get('name') || ''; $('contact').value = store.get('contact') || '';
@@ -109,7 +111,7 @@ async function send() {
   try {
     const { token } = await api('bookings', { restaurant: r.id, date, name: $('name').value, contact: $('contact').value, message: $('message').value });
     tokens.push(token); store.set('tokens', JSON.stringify(tokens)); store.set('name', $('name').value); store.set('contact', $('contact').value);
-    $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${s.sent}</h2><p>${esc(r.name)}<br>${esc(long(date))}</p></div></div><div class="done"><p>${s.sentText}</p><div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.tellText(r.name, long(date)))}">${s.tell} (WhatsApp)</a><button type="button" class="plain" data-close>${s.done}</button></div></div>`;
+    $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${s.sent}</h2><p>${esc(r.name)}<br>${esc(long(date))}</p></div></div><div class="done"><p>${esc(s.sentText(state.host))}</p><p class="signed">${s.signed}</p><button type="button" data-close>${s.done}</button></div>`;
     await refresh();
   } catch (e) {
     const message = errorText(e);
