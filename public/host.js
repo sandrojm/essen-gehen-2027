@@ -1,44 +1,58 @@
 import { drawMap } from './map.js';
-import { dinnerTitle, weekday } from './dates.js';
+import { calendarLink, dinnerTitle, weekday } from './dates.js';
 
-// Two pages for the same password: /host shows the host the dinners, /host#verwalten is where they are managed.
-const manage = location.hash === '#verwalten';
+// Serves two pages, each with its own password: isa.html shows the host the dinners, manage.html is where they are managed.
+const manage = document.body.dataset.page === 'manage';
+if (!manage && location.hash === '#verwalten') location.replace('/manage'); // links in older Slack messages
 const t = {
-  title: manage ? 'Buchungen verwalten' : 'Essen mit mir!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Anmeldungen' : 'Deine Dates!', dinner: (r, guest) => `${r} mit ${guest}`, noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: 'Karte', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
+  title: manage ? 'Buchungen verwalten' : 'Essen mit mir!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Buchungen' : 'Deine Dates!', dinner: (r, guest) => `${r} mit ${guest}`, noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: 'Karte', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
   restaurants: 'Restaurants', restaurantsNote: 'Markiere ein Restaurant als besucht, wenn du ohne Anmeldung dort warst.', addTitle: 'Restaurant hinzufügen', address: 'Adresse', kitchen: 'Küche', phone: 'Telefon', openOn: 'Abends geöffnet am', add: 'Hinzufügen',
   invite: (h, url, pw) => `Essen mit ${h || 'mir'}? Such dir ein Restaurant und einen Abend aus: ${url}\nPasswort: ${pw}`, inviteTitle: 'Einladung',
-  pending: 'Wartet auf deine Antwort', confirmed: 'Bestätigt', note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
+  gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
+  pending: 'Tisch noch nicht reserviert', confirmed: 'Tisch reserviert', toDo: (n, open) => `${n === 1 ? 'Eine Buchung' : `${n} Buchungen`}, ${open ? `${open === 1 ? 'ein Tisch ist' : `${open} Tische sind`} noch zu reservieren.` : 'alle Tische sind reserviert.'}`, note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
   unsent: (n) => `${n === 1 ? 'Zu einer Anmeldung' : `Zu ${n} Anmeldungen`} ging noch keine Slack-Nachricht raus. Der Versand wird automatisch wiederholt.`,
-  clash: 'In deinem Kalender steht jetzt', table: 'Tisch reservieren und den Gutschein erwähnen:', confirm: 'Bestätigen', callOff: 'Absagen', callOffSure: 'Wirklich absagen?', empty: 'Noch keine Anmeldungen. Kopiere die Einladung und schick sie deinen Freunden.',
+  clash: 'In deinem Kalender steht jetzt', table: 'Restaurant (Gutschein erwähnen):', confirm: 'Als reserviert markieren', undo: 'Markierung entfernen', whatsapp: 'WhatsApp schreiben', toCalendar: 'In den Kalender',
+  tell: (b, r) => `Hoi ${b.name}! Der Tisch ist reserviert: ${r.name}, ${fmt(b.date)}, ${r.address}.`, callOff: 'Absagen', callOffSure: 'Wirklich absagen?', empty: 'Noch keine Buchungen. Sobald jemand bucht, kannst du die Buchung hier als reserviert markieren, dem Gast schreiben oder absagen.',
   noCalendar: 'Es ist noch kein Kalender verbunden. Abende, an denen zu Hause etwas los ist, können deshalb gebucht werden.', unread: (e) => `Der Kalender konnte nicht gelesen werden: ${e}.`, stale: 'Der letzte gute Stand gilt weiter.', paused: 'Anmeldungen bleiben zu, bis er gelesen werden kann.', waiting: 'Der Kalender wurde noch nicht gelesen. Danach öffnen die Anmeldungen.',
   read: (d) => `Zuletzt gelesen: ${d}.`, privacy: 'Freunde sehen nur, dass diese Abende nicht gehen, nie warum.', readNow: 'Kalender jetzt lesen', evenings: (n) => `${n} Abende durch den Kalender gesperrt`, open: 'Trotzdem öffnen', close: 'Wieder sperren',
   none: 'Noch keine.', remove: 'Entfernen', all: (n) => `Alle ${n} Restaurants`, booked: (d) => `Gebucht für ${d}`, visited: 'Als besucht markieren', free: 'Wieder freigeben', until: 'bis',
-  errors: { too_many_tries: 'Zu viele falsche Versuche. Bitte warte 15 Minuten.', not_configured: 'Diese Seite ist noch nicht eingerichtet.', invalid: 'Im Formular fehlt etwas oder ist ungültig.', already_changed: 'Diese Anmeldung hatte sich schon geändert. Die Liste ist wieder aktuell.', server: 'Das hat nicht geklappt. Versuch es nochmals.' },
+  errors: { wrong_code: 'Dieses Passwort stimmt nicht. Versuch es nochmals.', other_code: 'Dieses Passwort gehört zu einer anderen Seite.', manage_not_configured: 'Diese Seite braucht noch ein eigenes Passwort. Setze MANAGE_PASSWORD in Vercel, anders als die beiden anderen, und starte ein Redeploy.', too_many_tries: 'Zu viele falsche Versuche. Bitte warte 15 Minuten.', not_configured: 'Diese Seite ist noch nicht eingerichtet.', invalid: 'Im Formular fehlt etwas oder ist ungültig.', already_changed: 'Diese Anmeldung hatte sich schon geändert. Die Liste ist wieder aktuell.', server: 'Das hat nicht geklappt. Versuch es nochmals.' },
 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const stored = (k) => { try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch { return null; } };
-const password = stored('hostPassword');
+const KEY = manage ? 'managePassword' : 'hostPassword', PATH = manage ? '/api/manage' : '/api/host';
+let password = stored(KEY);
 let state;
 const fmt = (d) => new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d + 'T00:00:00Z'));
 
 // '2027-01-19' becomes '19-01-2027 Di'
 const shortDay = (d) => `${d.split('-').reverse().join('-')} ${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][weekday(d)]}`;
 
+// '079 123 45 67' becomes '41791234567'; '' when it is not a phone number.
+function whatsappNumber(contact) {
+  if (!/^[+\d\s()/.-]+$/.test(contact)) return '';
+  const n = contact.replace('(0)', '').replace(/[^+\d]/g, '').replace(/^(\+|00)/, 'x');
+  const full = n[0] === 'x' ? n.slice(1) : n[0] === '0' ? `41${n.slice(1)}` : '';
+  return /^\d{9,15}$/.test(full) ? full : '';
+}
+
 async function api(path = '', body) {
-  const r = await fetch('/api/host' + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + encodeURIComponent(password), 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  const r = await fetch(PATH + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + encodeURIComponent(password), 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || 'server');
   return data;
 }
 const say = (e) => { $('status').textContent = e ? t.errors[e.message] || t.errors.server : ''; };
 function leave() {
-  try { sessionStorage.removeItem('hostPassword'); localStorage.removeItem('hostPassword'); } catch { /* nothing stored */ }
-  location.replace('/' + location.hash);
+  try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch { /* nothing stored */ }
+  password = null; state = undefined;
+  $('content').hidden = true; $('tools').hidden = true; $('gate').hidden = false; $('code').value = '';
 }
 async function refresh() {
   try { state = await api(); say(); draw(); return true; } catch (e) {
-    if (e.message === 'wrong_code') leave(); else say(e);
+    if (e.message === 'wrong_code') leave();
+    say(e);
     return false;
   }
 }
@@ -52,29 +66,32 @@ async function act(path, body) {
 function words() {
   document.title = t.title;
   $('title').textContent = t.title; $('signups').textContent = t.signups;
-  for (const el of document.querySelectorAll('[data-manage]')) el.hidden = !manage;
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t[el.dataset.t];
+  if (!manage) return;
   const day = new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', weekday: 'short' }), on = new Set([...document.querySelectorAll('[name=day]:checked')].map((x) => x.value));
   $('days').innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => `<label><input type="checkbox" name="day" value="${d}"${on.has(String(d)) ? ' checked' : ''}><span>${esc(day.format(Date.UTC(2027, 0, 3 + d)))}</span></label>`).join('');
 }
 
 function draw() {
   const s = t;
-  $('content').hidden = false;
+  $('gate').hidden = true; $('content').hidden = false; $('tools').hidden = false;
   const find = (id) => state.restaurants.find((r) => r.id === id) || { name: id, phone: '', url: '' };
+  const bookings = $('bookings'), map = () => drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${r.taken ? `<span class="name">${esc(r.taken.name)}</span> ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
+  if (!manage) {
+    bookings.innerHTML = state.bookings.length ? `<ul class="dates">${state.bookings.map((b) => `<li><span class="when">${esc(shortDay(b.date))}</span><h3>${esc(s.dinner(find(b.restaurant_id).name, b.name))}</h3>${b.message ? `<p>${esc(b.message)}</p>` : ''}</li>`).join('')}</ul>` : `<p>${s.noDates}</p>`;
+    map();
+    return;
+  }
   const link = (r) => [r.phone && `<a href="tel:${esc(r.phone.replace(/[^+\d]/g, ''))}">${esc(r.phone)}</a>`, /^https?:\/\//.test(r.url) && `<a href="${esc(r.url)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(', ');
   const clash = new Map(state.calendar.days.filter((d) => !d.opened).map((d) => [d.date, d.title]));
   const card = (b) => {
-    const r = find(b.restaurant_id);
-    return `<div class="card"><div><h3>${esc(r.name)}, ${esc(fmt(b.date))}</h3><p>${esc(b.name)}, ${esc(b.contact)}</p>${b.message ? `<p class="note">${esc(s.note(state.host))}</p>` : ''}
+    const r = find(b.restaurant_id), phone = whatsappNumber(b.contact);
+    return `<div class="card booking"><div><h3>${esc(r.name)}, ${esc(fmt(b.date))}</h3><p>${esc(b.name)}, ${esc(b.contact)}</p>${b.has_message ? `<p class="note">${esc(s.note(state.host))}</p>` : ''}
     ${clash.has(b.date) && clash.get(b.date) !== dinnerTitle(b.name, r.name) ? `<p class="error">${s.clash}: ${esc(clash.get(b.date))}</p>` : ''}<p class="state ${esc(b.status)}">${esc(s[b.status])}</p><p class="note">${s.table} ${link(r)}</p></div>
-    <div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : ''}<button class="plain" data-remove="${b.id}">${s.callOff}</button></div></div>`;
+    <div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : `${phone ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(s.tell(b, r))}">${s.whatsapp}</a>` : ''}<button class="plain" data-booking="${b.id}" data-status="pending">${s.undo}</button>`}<a class="btn plain" target="_blank" rel="noopener" href="${esc(calendarLink(b, r))}">${s.toCalendar}</a><button class="plain" data-remove="${b.id}">${s.callOff}</button></div></div>`;
   };
-  const dates = state.bookings.map((b) => `<li><span class="when">${esc(shortDay(b.date))}</span><h3>${esc(s.dinner(find(b.restaurant_id).name, b.name))}</h3>${b.message ? `<p>${esc(b.message)}</p>` : ''}</li>`);
-  $('bookings').innerHTML = !manage ? (dates.length ? `<ul class="dates">${dates.join('')}</ul>` : `<p>${s.noDates}</p>`) : (state.unsent ? `<p class="alert">${esc(s.unsent(state.unsent))}</p>` : '') + (state.bookings.map(card).join('') || `<p>${s.empty}</p>`);
-
-  drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${r.taken ? `<span class="name">${esc(r.taken.name)}</span> ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
-  if (!manage) return;
+  bookings.innerHTML = (state.unsent ? `<p class="alert">${esc(s.unsent(state.unsent))}</p>` : '') + (state.bookings.length ? `<p>${s.toDo(state.bookings.length, state.bookings.filter((b) => b.status === 'pending').length)}</p>` : '') + (state.bookings.map(card).join('') || `<p>${s.empty}</p>`);
+  map();
   const c = state.calendar, ahead = c.days.filter((d) => d.date >= state.today);
   const trouble = c.error ? `${s.unread(c.error)} ${c.readAt ? s.stale : s.paused}` : c.readAt ? '' : s.waiting;
   $('calendar').innerHTML = !c.connected ? `<p class="alert">${s.noCalendar}</p>`
@@ -98,19 +115,34 @@ $('content').onclick = async (e) => {
   const lists = document.querySelectorAll('#content details');
   if (lists.length === openLists.length) lists.forEach((x, i) => { x.open = openLists[i]; });
 };
-$('blockForm').onsubmit = async (e) => { e.preventDefault(); if (await act('/block', { first: $('first').value, last: $('last').value })) e.target.reset(); };
-$('first').onchange = () => { $('last').min = $('first').value || '2027-01-01'; if ($('last').value < $('first').value) $('last').value = $('first').value; };
-$('addForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const days = new FormData(e.target).getAll('day').map(Number);
-  if (await act('/restaurant', { name: $('rName').value, address: $('rAddress').value, note: $('rNote').value, phone: $('rPhone').value, url: $('rUrl').value, days })) e.target.reset();
+if (manage) {
+  $('blockForm').onsubmit = async (e) => { e.preventDefault(); if (await act('/block', { first: $('first').value, last: $('last').value })) e.target.reset(); };
+  $('first').onchange = () => { $('last').min = $('first').value || '2027-01-01'; if ($('last').value < $('first').value) $('last').value = $('first').value; };
+  $('addForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const days = new FormData(e.target).getAll('day').map(Number);
+    if (await act('/restaurant', { name: $('rName').value, address: $('rAddress').value, note: $('rNote').value, phone: $('rPhone').value, url: $('rUrl').value, days })) e.target.reset();
+  };
+  $('copy').onclick = async () => {
+    if (!state) return;
+    const text = t.invite(state.host, `${location.origin}/friends`, state.friendsPassword);
+    try { await navigator.clipboard.writeText(text); $('copy').textContent = t.copied; setTimeout(() => { $('copy').textContent = t.copy; }, 2000); } catch { prompt(t.inviteTitle, text); }
+  };
+}
+$('out').onclick = () => { leave(); say(); };
+$('gateForm').onsubmit = async (e) => {
+  e.preventDefault(); $('codeButton').disabled = true;
+  const given = $('code').value.trim();
+  try {
+    const r = await fetch('/api/enter', { method: 'POST', headers: { authorization: 'Bearer ' + encodeURIComponent(given) }, body: JSON.stringify({ page: document.body.dataset.page }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || 'server');
+    if (data.role !== (manage ? 'manager' : 'host')) throw new Error('other_code');
+    password = given;
+    try { localStorage.setItem(KEY, given); } catch { /* private window: works until the tab closes */ }
+    await refresh();
+  } catch (err) { say(err); }
+  $('codeButton').disabled = false;
 };
-$('copy').onclick = async () => {
-  if (!state) return;
-  const text = t.invite(state.host, location.origin, state.friendsPassword);
-  try { await navigator.clipboard.writeText(text); $('copy').textContent = t.copied; setTimeout(() => { $('copy').textContent = t.copy; }, 2000); } catch { prompt(t.inviteTitle, text); }
-};
-$('out').onclick = leave;
 words();
-if (password) refresh(); else location.replace('/' + location.hash);
-window.onhashchange = () => location.reload();
+if (password) refresh(); else $('gate').hidden = false;

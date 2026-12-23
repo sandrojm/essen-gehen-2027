@@ -16,7 +16,9 @@ http.createServer(async (req, res) => {
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(await r.text());
     return;
   }
-  const name = url.pathname === '/' ? 'index.html' : url.pathname === '/host' ? 'host.html' : url.pathname.slice(1);
+  const moved = { '/': '/friends', '/host': '/isa' }[url.pathname]; // as in vercel.json
+  if (moved) { res.writeHead(307, { location: moved }).end(); return; }
+  const name = url.pathname.slice(1) + (url.pathname.includes('.') ? '' : '.html');
   try {
     if (!/^([\w-]+\/)?[\w-]+\.\w+$/.test(name)) throw new Error('not found');
     const file = await readFile(new URL(name, pub));

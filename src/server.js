@@ -54,7 +54,9 @@ async function sameSecret(given, expected) {
   const [a, b] = (await Promise.all([hash(given), hash(expected)])).map((x) => new Uint8Array(x));
   return a.reduce((diff, byte, i) => diff | (byte ^ b[i]), 0) === 0;
 }
-// Each password opens one view. After 20 wrong tries, an address has to wait 15 minutes.
+// The managing page stays shut until it has a password of its own.
+const manageOn = (env) => Boolean(env.MANAGE_PASSWORD) && ![env.FRIENDS_PASSWORD, env.HOST_PASSWORD].includes(env.MANAGE_PASSWORD);
+// Each password opens one page. After 20 wrong tries, an address has to wait 15 minutes.
 async function requireRole(request, env, allowed) {
   if (!env.FRIENDS_PASSWORD || !env.HOST_PASSWORD || env.FRIENDS_PASSWORD === env.HOST_PASSWORD) refuse(503, 'not_configured');
   const ip = request.headers.get('x-real-ip') || 'local', since = Date.now() - 15 * 60e3;
@@ -63,8 +65,8 @@ async function requireRole(request, env, allowed) {
   // Headers carry ASCII only, so the page sends the password percent-encoded.
   let given = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
   try { given = decodeURIComponent(given); } catch { refuse(401, 'wrong_code'); }
-  const [friend, host] = await Promise.all([sameSecret(given, env.FRIENDS_PASSWORD), sameSecret(given, env.HOST_PASSWORD)]);
-  const role = host ? 'host' : friend ? 'friend' : null;
+  const [friend, host, manager] = await Promise.all([sameSecret(given, env.FRIENDS_PASSWORD), sameSecret(given, env.HOST_PASSWORD), manageOn(env) && sameSecret(given, env.MANAGE_PASSWORD)]);
+  const role = host ? 'host' : friend ? 'friend' : manager ? 'manager' : null;
   if (!role) {
     await env.db('DELETE FROM wrong_passwords WHERE at <= $1', [since]);
     await env.db('INSERT INTO wrong_passwords VALUES ($1, $2)', [ip, Date.now()]);
@@ -122,7 +124,7 @@ async function tellManager(request, env) {
       const mine = await db(`UPDATE bookings SET told = 'new' WHERE id = $1 AND ${UNTOLD} RETURNING id`, [b.id]);
       if (!mine.length) return;
       try {
-        await (env.notify || sendToSlack)(env, notice(b, restaurants.find((r) => r.id === b.restaurant_id), `${site}/host#verwalten`));
+        await (env.notify || sendToSlack)(env, notice(b, restaurants.find((r) => r.id === b.restaurant_id), `${site}/manage`));
       } catch (e) {
         console.error('notify', e.message);
         await db(`UPDATE bookings SET told = NULL WHERE id = $1 AND status = 'pending'`, [b.id]);
@@ -161,7 +163,11 @@ async function load(env) {
 }
 
 async function guestApi(request, env, path) {
-  if (path === '/api/enter' && request.method === 'POST') return json({ role: await requireRole(request, env) });
+  if (path === '/api/enter' && request.method === 'POST') {
+    const { page } = await body(request);
+    if (page === 'manage' && !manageOn(env)) refuse(503, 'manage_not_configured');
+    return json({ role: await requireRole(request, env) });
+  }
   await requireRole(request, env, 'friend');
   const { db } = env;
   if (path === '/api/state' && request.method === 'POST') {
@@ -196,37 +202,48 @@ async function guestApi(request, env, path) {
   return refuse(404, 'not_found');
 }
 
-async function hostApi(request, env, path) {
+const LIVE = `status IN ('pending', 'confirmed') ORDER BY date, id`;
+// The host sees who comes when and the personal notes, but no contact details or settings.
+async function hostApi(request, env) {
   await requireRole(request, env, 'host');
+  const { hostOnly, ...state } = await load(env);
+  return json({ ...state, bookings: await env.db(`SELECT id, restaurant_id, date, name, message FROM bookings WHERE ${LIVE}`) });
+}
+
+async function manageApi(request, env, path) {
+  if (!manageOn(env)) refuse(503, 'manage_not_configured');
+  await requireRole(request, env, 'manager');
   const { db } = env;
-  if (path === '/api/host' && request.method === 'GET') {
+  if (path === '/api/manage' && request.method === 'GET') {
     const { hostOnly, ...state } = await load(env);
-    const bookings = await db(`SELECT id, restaurant_id, date, name, contact, message, status, created_at FROM bookings WHERE status IN ('pending', 'confirmed') ORDER BY date, id`);
+    // The notes are for the host alone, so this page only learns that there is one.
+    const bookings = await db(`SELECT id, restaurant_id, date, name, contact, message <> '' AS has_message, status FROM bookings WHERE ${LIVE}`);
     const [{ n: unsent }] = await db(`SELECT COUNT(*)::int AS n FROM bookings WHERE ${UNTOLD}`);
     return json({ ...state, ...hostOnly, bookings, unsent: env.SLACK_WEBHOOK_URL ? unsent : 0, host: env.HOST_NAME || '', friendsPassword: env.FRIENDS_PASSWORD });
   }
   if (request.method !== 'POST') refuse(404, 'not_found');
   const b = await body(request);
-  if (path === '/api/host/booking') {
-    if (b.status !== 'confirmed') refuse(400, 'invalid');
-    const changed = await db(`UPDATE bookings SET status = 'confirmed', told = 'new' WHERE id = $1 AND status = 'pending' RETURNING id`, [id(b.id)]);
+  if (path === '/api/manage/booking') {
+    // 'confirmed' means that the table is reserved.
+    const from = { confirmed: 'pending', pending: 'confirmed' }[b.status] || refuse(400, 'invalid');
+    const changed = await db(`UPDATE bookings SET status = $1, told = 'new' WHERE id = $2 AND status = $3 RETURNING id`, [b.status, id(b.id), from]);
     if (!changed.length) refuse(409, 'already_changed');
-  } else if (path === '/api/host/delete') {
+  } else if (path === '/api/manage/delete') {
     const gone = await db(`DELETE FROM bookings WHERE id = $1 AND status IN ('pending', 'confirmed') RETURNING id`, [id(b.id)]);
     if (!gone.length) refuse(409, 'already_changed');
-  } else if (path === '/api/host/block') {
+  } else if (path === '/api/manage/block') {
     if (!isDate(b.first) || !isDate(b.last) || b.last < b.first) refuse(400, 'invalid');
     await db('INSERT INTO blocked (first, last) VALUES ($1, $2)', [b.first, b.last]);
-  } else if (path === '/api/host/unblock') {
+  } else if (path === '/api/manage/unblock') {
     await db('DELETE FROM blocked WHERE id = $1', [id(b.id)]);
-  } else if (path === '/api/host/calendar') {
+  } else if (path === '/api/manage/calendar') {
     await currentCalendar(env, true);
-  } else if (path === '/api/host/open') {
+  } else if (path === '/api/manage/open') {
     if (!isDate(b.date)) refuse(400, 'invalid');
     await db(b.open ? 'INSERT INTO opened VALUES ($1) ON CONFLICT DO NOTHING' : 'DELETE FROM opened WHERE date = $1', [b.date]);
-  } else if (path === '/api/host/used') {
+  } else if (path === '/api/manage/used') {
     await db(b.used ? 'INSERT INTO used VALUES ($1) ON CONFLICT DO NOTHING' : 'DELETE FROM used WHERE restaurant_id = $1', [text(b.restaurant, 60, true)]);
-  } else if (path === '/api/host/restaurant') {
+  } else if (path === '/api/manage/restaurant') {
     const url = text(b.url, 300, false);
     if (url && !/^https?:\/\/[^\s]+$/.test(url)) refuse(400, 'invalid');
     if (!Array.isArray(b.days) || !b.days.length || !b.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) refuse(400, 'invalid');
@@ -248,7 +265,7 @@ export async function handle(request, env) {
       await env.db(`DELETE FROM bookings WHERE status NOT IN ('pending', 'confirmed')`);
       return json({ ok: true });
     }
-    return await (path === '/api/host' || path.startsWith('/api/host/') ? hostApi : guestApi)(request, env, path);
+    return await (path === '/api/host' ? hostApi : path === '/api/manage' || path.startsWith('/api/manage/') ? manageApi : guestApi)(request, env, path);
   } catch (e) {
     if (e instanceof Refusal) return json({ error: e.message }, e.status);
     console.error(e);

@@ -7,6 +7,10 @@
   "regions": ["fra1"],
   "crons": [{ "path": "/api/daily", "schedule": "0 4 * * *" }],
   "rewrites": [{ "source": "/api/:path*", "destination": "/api" }],
+  "redirects": [
+    { "source": "/", "destination": "/friends", "permanent": false },
+    { "source": "/host", "destination": "/isa", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

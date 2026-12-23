@@ -22,3 +22,13 @@ export function whyNot(day, restaurant, { today, busy = [], blocked = [] }) {
 
 // Title of a dinner's calendar entry. The host's view knows its own entries by it.
 export const dinnerTitle = (guest, restaurant) => `Essen mit ${guest.replace(/\s+/g, ' ')}, ${restaurant}`;
+
+// Opens Google Calendar with the entry filled in. The guest's contact stays out of the shared calendar.
+export function calendarLink(booking, restaurant) {
+  const date = booking.date.replaceAll('-', '');
+  const query = new URLSearchParams({
+    action: 'TEMPLATE', text: dinnerTitle(booking.name, restaurant.name), dates: `${date}T190000/${date}T220000`, ctz: 'Europe/Zurich',
+    location: `${restaurant.name}, ${restaurant.address}`, details: [restaurant.phone, restaurant.url, 'Gutschein mitnehmen'].filter(Boolean).join('\n'),
+  });
+  return `https://calendar.google.com/calendar/render?${query.toString().replaceAll('+', '%20')}`;
+}

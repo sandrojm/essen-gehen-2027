@@ -8,7 +8,7 @@ import { addDays, FIRST_DAY, LAST_DAY, isDate, todayInZurich, whyNot } from '../
 let pg, env;
 before(async () => {
   pg = new PGlite();
-  env = { db: async (sql, params) => (await pg.query(sql, params)).rows, HOST_NAME: 'Test', FRIENDS_PASSWORD: 'grüezi friends', HOST_PASSWORD: 'host-secret' };
+  env = { db: async (sql, params) => (await pg.query(sql, params)).rows, HOST_NAME: 'Test', FRIENDS_PASSWORD: 'grüezi friends', HOST_PASSWORD: 'host-secret', MANAGE_PASSWORD: 'manage-secret' };
 });
 after(() => pg.close());
 
@@ -43,6 +43,16 @@ test('each password opens its own view, and guessing is slowed down', async () =
   assert.equal((await call('/api/state', {}, 'nope')).status, 401);
   assert.equal((await call('/api/host', null, env.FRIENDS_PASSWORD)).status, 401);
   assert.equal((await handle(new Request('http://x/api/host', { headers: { authorization: 'Bearer ' } }), { db: env.db })).status, 503);
+  assert.equal((await call('/api/enter', {}, env.MANAGE_PASSWORD)).role, 'manager');
+  assert.equal((await call('/api/manage', null, env.HOST_PASSWORD)).status, 401);
+  assert.equal((await call('/api/manage/delete', { id: 1 }, env.HOST_PASSWORD)).status, 401);
+  assert.equal((await call('/api/host', null, env.MANAGE_PASSWORD)).status, 401);
+  for (const MANAGE_PASSWORD of [undefined, '', env.HOST_PASSWORD]) { // no password of its own: shut, while the other pages work
+    const ask = (path) => handle(new Request('http://x' + path, { headers: { authorization: 'Bearer ' + env.HOST_PASSWORD } }), { ...env, MANAGE_PASSWORD });
+    assert.equal((await ask('/api/manage')).status, 503);
+    assert.equal((await ask('/api/host')).status, 200);
+  }
+  await env.db('DELETE FROM wrong_passwords');
   for (let i = 0; i < 20; i++) await call('/api/enter', {}, 'guess' + i);
   assert.equal((await call('/api/enter', {})).status, 429);
   await env.db('DELETE FROM wrong_passwords');
@@ -59,10 +69,14 @@ test('a booking takes its restaurant and its evening, and frees them again', asy
   assert.deepEqual(state.restaurants.find((r) => r.id === 'zebra').taken, { date: day, name: 'Ana', status: 'pending' });
   assert.ok(!JSON.stringify({ ...state, mine: [] }).includes('ana@example.com'));
   assert.ok(!JSON.stringify(state).includes('Happy new year!'));
-  assert.equal((await call('/api/host', null, env.HOST_PASSWORD)).bookings[0].message, 'Happy new year!');
+  const seen = await call('/api/host', null, env.HOST_PASSWORD), managed = await call('/api/manage', null, env.MANAGE_PASSWORD);
+  assert.equal(seen.bookings[0].message, 'Happy new year!');
+  assert.ok(!JSON.stringify(seen).includes('ana@example.com') && !JSON.stringify(seen).includes(env.FRIENDS_PASSWORD));
+  assert.equal(managed.bookings[0].contact, 'ana@example.com');
+  assert.ok(managed.bookings[0].has_message && !JSON.stringify(managed).includes('Happy new year!'));
   assert.equal((await call('/api/cancel', { token: first.token })).status, 404); // friends cannot cancel
   const { id } = (await call('/api/host', null, env.HOST_PASSWORD)).bookings.find((b) => b.restaurant_id === 'zebra');
-  assert.equal((await call('/api/host/delete', { id }, env.HOST_PASSWORD)).status, 200);
+  assert.equal((await call('/api/manage/delete', { id }, env.MANAGE_PASSWORD)).status, 200);
   assert.equal((await book('capet', day)).status, 201);
 });
 
@@ -81,11 +95,13 @@ test('bad input is refused', async () => {
 });
 
 test('the host confirms, declines, blocks dates, marks used and adds a restaurant', async () => {
-  const host = (path, body) => call('/api/host' + path, body, env.HOST_PASSWORD);
+  const host = (path, body) => call('/api/manage' + path, body, env.MANAGE_PASSWORD);
   const day = openDays('helvetia').at(-10);
   await book('helvetia', day);
   const id = (await host('')).bookings.find((b) => b.restaurant_id === 'helvetia').id;
   assert.equal((await host('/booking', { id, status: 'confirmed' })).status, 200);
+  assert.equal((await host('/booking', { id, status: 'pending' })).status, 200);
+  assert.equal((await host('/booking', { id, status: 'pending' })).error, 'already_changed');
   assert.equal((await host('/delete', { id })).status, 200);
   assert.equal((await host('/booking', { id, status: 'confirmed' })).status, 409);
   await host('/block', { first: day, last: day });
@@ -106,16 +122,16 @@ test('calendar evenings are closed until the host opens them, and a failed read 
   env.readCalendar = offline;
   assert.equal((await book('enoteca-riviera', day)).error, 'paused');
   env.readCalendar = async () => `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=Europe/Zurich:${day.replaceAll('-', '')}T190000\r\nDTEND;TZID=Europe/Zurich:${day.replaceAll('-', '')}T200000\r\nSUMMARY:Private thing\r\nEND:VEVENT\r\nEND:VCALENDAR`;
-  await call('/api/host/calendar', {}, env.HOST_PASSWORD);
+  await call('/api/manage/calendar', {}, env.MANAGE_PASSWORD);
   env.readCalendar = offline;
-  assert.equal((await call('/api/host', null, env.HOST_PASSWORD)).calendar.error, null); // still fresh, not read again
-  await call('/api/host/calendar', {}, env.HOST_PASSWORD);
+  assert.equal((await call('/api/manage', null, env.MANAGE_PASSWORD)).calendar.error, null); // still fresh, not read again
+  await call('/api/manage/calendar', {}, env.MANAGE_PASSWORD);
   assert.equal((await book('enoteca-riviera', day)).error, 'date_taken');
   assert.ok(!JSON.stringify(await call('/api/state', {})).includes('Private thing'));
-  const host = await call('/api/host', null, env.HOST_PASSWORD);
+  const host = await call('/api/manage', null, env.MANAGE_PASSWORD);
   assert.equal(host.calendar.days[0].title, 'Private thing');
   assert.equal(host.calendar.error, 'offline');
-  await call('/api/host/open', { date: day, open: true }, env.HOST_PASSWORD);
+  await call('/api/manage/open', { date: day, open: true }, env.MANAGE_PASSWORD);
   assert.equal((await book('enoteca-riviera', day)).status, 201);
   delete env.CALENDAR_URL;
 });
@@ -125,8 +141,8 @@ test('cancelling removes the booking, and only the host can do it', async () => 
   const { status, token } = await book('anoah', openDays('anoah').at(-1));
   assert.equal(status, 201);
   const [{ id }] = await rows();
-  assert.equal((await call('/api/host/delete', { id })).status, 401);
-  assert.equal((await call('/api/host/delete', { id }, env.HOST_PASSWORD)).status, 200);
+  assert.equal((await call('/api/manage/delete', { id })).status, 401);
+  assert.equal((await call('/api/manage/delete', { id }, env.MANAGE_PASSWORD)).status, 200);
   assert.deepEqual(await rows(), []);
   assert.deepEqual((await call('/api/state', { tokens: [token] })).mine, []);
 });

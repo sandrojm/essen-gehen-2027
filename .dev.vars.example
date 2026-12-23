@@ -1,7 +1,8 @@
 # Copy to .dev.vars for local use. On Vercel, set these as environment variables.
-# The two passwords must differ: one opens the friends' view, the other the host's view.
+# The three passwords must differ. They open /friends, /isa and /manage.
 FRIENDS_PASSWORD=""
 HOST_PASSWORD=""
+MANAGE_PASSWORD=""
 # First name of the person the friends have dinner with.
 HOST_NAME=""
 # Optional: a calendar whose busy evenings cannot be booked. In Google Calendar: Settings, the calendar,

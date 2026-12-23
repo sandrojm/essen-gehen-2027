@@ -13,7 +13,7 @@ const t = {
   sent: 'Super, vielen Dank für deine Buchung!',
   sentText: (h) => `Das fleissige Helferlein Sandy hat schon den Bleistift gespitzt und hängt sich gleich ans Telefon. Sandy kümmert sich um die Reservation und meldet sich bei dir per WhatsApp, ob es geklappt hat. ${h ? `Du und ${h} müsst` : 'Ihr müsst'} nur noch Hunger mitbringen.`,
   signed: 'Sandy, Sekretariat für kulinarische Angelegenheiten',
-  done: 'Fertig', site: 'Website',
+   site: 'Website',
   errors: { wrong_code: 'Dieses Passwort stimmt nicht. Versuch es nochmals.', too_many_tries: 'Zu viele falsche Versuche. Bitte warte 15 Minuten.', restaurant_taken: 'Dieses Restaurant wurde gerade vergeben. Bitte wähle ein anderes.', date_taken: 'Dieser Abend wurde gerade vergeben. Bitte wähle einen anderen Tag.', date_unavailable: 'Das Restaurant hat an diesem Abend zu. Bitte wähle einen anderen Tag.', invalid: 'Etwas fehlt oder ist zu lang. Bitte prüfe das Formular.', paused: 'Die Anmeldung ist noch nicht offen. Versuch es später nochmals.', not_configured: 'Diese Seite ist noch nicht eingerichtet.', pickDate: 'Wähle zuerst einen Tag im Kalender.', server: 'Das hat nicht geklappt. Versuch es gleich nochmals.' },
 };
 const $ = (id) => document.getElementById(id);
@@ -110,7 +110,8 @@ async function send() {
   try {
     const { token } = await api('bookings', { restaurant: r.id, date, name: $('name').value, contact: $('contact').value, message: $('message').value });
     tokens.push(token); store.set('tokens', JSON.stringify(tokens)); store.set('name', $('name').value); store.set('contact', $('contact').value);
-    $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${s.sent}</h2><p>${esc(r.name)}<br>${esc(long(date))}</p></div></div><div class="done"><p>${esc(s.sentText(state.host))}</p><p class="signed">${s.signed}</p><button type="button" data-close>${s.done}</button></div>`;
+    $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${s.sent}</h2><p>${esc(r.name)}<br>${esc(long(date))}</p></div></div><div class="done"><p>${esc(s.sentText(state.host))}</p><p class="signed">${s.signed}</p><div class="acts"><button type="button" id="addSent">${s.add}</button><button type="button" class="plain" data-close>${s.close}</button></div></div>`;
+    $('addSent').onclick = () => calendarFile({ token, restaurant_id: r.id, date });
     await refresh();
   } catch (e) {
     const message = errorText(e);
@@ -134,7 +135,8 @@ $('gateForm').onsubmit = async (e) => {
   e.preventDefault(); code = $('code').value.trim(); $('codeButton').disabled = true;
   try {
     const { role } = await api('enter', {});
-    if (role === 'host') { store.set('hostPassword', code); location.href = '/host' + location.hash; return; }
+    if (role === 'host') { store.set('hostPassword', code); location.href = '/isa'; return; }
+    if (role === 'manager') { store.set('managePassword', code); location.href = '/manage'; return; }
     store.set('code', code); await refresh();
   } catch (err) { problem = err.message; draw(); }
   $('codeButton').disabled = false;
