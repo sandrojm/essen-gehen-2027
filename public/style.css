@@ -145,3 +145,7 @@ button.inline{display:inline;min-height:0;padding:0;border-radius:0;background:n
  .qr img{position:absolute;left:32.5mm;top:51.5mm;width:40mm;height:auto;margin:0}
 }
 #invite{max-width:560px;margin:16px auto 0}
+/* The host's page is set flush left. */
+.left .top,.left .gate{text-align:left}
+.left .top .letter{margin:20px 0 0;text-wrap:pretty}
+.left .gate{margin-inline:0}
