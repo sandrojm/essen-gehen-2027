@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dinners</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="host">
+<header class="top band"><div class="in"><h1 data-t="title"></h1><div class="acts"><button id="lang" type="button"></button><button id="copy" type="button" data-t="copy"></button><button id="out" type="button" class="plain" data-t="out"></button></div></div></header>
+<main class="band"><div class="in">
+  <p id="status" role="status" class="error"></p>
+  <div id="content" hidden>
+    <section><h2 data-t="signups"></h2><div id="bookings"></div></section>
+    <section><h2 data-t="calendar"></h2><div id="calendar"></div></section>
+    <section><h2 data-t="blocked"></h2><div id="blocked"></div>
+      <form class="inline" id="blockForm"><div><label for="first" data-t="from"></label><input id="first" type="date" min="2026-12-01" max="2027-11-30" required></div><div><label for="last" data-t="to"></label><input id="last" type="date" min="2026-12-01" max="2027-11-30" required></div><button data-t="block"></button></form></section>
+    <section><h2 data-t="restaurants"></h2><p class="note" data-t="restaurantsNote"></p><div id="restaurants"></div>
+      <details><summary data-t="addTitle"></summary><form class="grid" id="addForm">
+        <div><label for="rName">Name</label><input id="rName" maxlength="80" required></div><div><label for="rAddress" data-t="address"></label><input id="rAddress" maxlength="160" required></div>
+        <div><label for="rNote" data-t="kitchen"></label><input id="rNote" maxlength="120"></div><div><label for="rPhone" data-t="phone"></label><input id="rPhone" maxlength="40"></div>
+        <div class="full"><label for="rUrl">Website</label><input id="rUrl" type="url" maxlength="300" placeholder="https://"></div>
+        <fieldset class="full"><legend data-t="openOn"></legend><div class="picks" id="days"></div></fieldset>
+        <div class="full"><button data-t="add"></button></div></form></details></section>
+  </div>
+</div></main>
+<script type="module" src="host.js"></script>
+</body>
+</html>

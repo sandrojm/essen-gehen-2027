@@ -1,0 +1,113 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { getPlatformProxy } from 'wrangler';
+import worker from '../src/worker.js';
+import { RESTAURANTS } from '../src/restaurants.js';
+import { addDays, FIRST_DAY, LAST_DAY, isDate, todayInZurich, whyNot } from '../public/dates.js';
+
+let proxy, env;
+before(async () => {
+  proxy = await getPlatformProxy({ persist: false });
+  env = { DB: proxy.env.DB, HOST_NAME: 'Test', FRIENDS_PASSWORD: 'grüezi friends', HOST_PASSWORD: 'host-secret' };
+});
+after(() => proxy.dispose());
+
+const call = async (path, body, key = env.FRIENDS_PASSWORD, method = body ? 'POST' : 'GET') => {
+  const r = await worker.fetch(new Request('http://x' + path, { method, headers: { authorization: 'Bearer ' + encodeURIComponent(key) }, body: body && JSON.stringify(body) }), env);
+  return { status: r.status, ...(await r.json()) };
+};
+const openDays = (id) => {
+  const r = RESTAURANTS.find((x) => x.id === id), today = todayInZurich(), out = [];
+  for (let d = FIRST_DAY; d <= LAST_DAY; d = addDays(d, 1)) if (!whyNot(d, r, { today })) out.push(d);
+  return out;
+};
+const book = (restaurant, date, more) => call('/api/bookings', { restaurant, date, name: 'Ana', contact: 'ana@example.com', guests: 1, message: '', ...more });
+
+test('date rules follow opening days, seasons and closures', () => {
+  const get = (id) => RESTAURANTS.find((r) => r.id === id), o = { today: '2026-12-23' };
+  assert.equal(whyNot('2027-01-07', get('weisses-roessli'), o), 'closed');
+  assert.equal(whyNot('2027-01-08', get('weisses-roessli'), o), '');
+  assert.equal(whyNot('2027-02-02', get('woeschi'), o), 'closed'); // Tuesday in winter
+  assert.equal(whyNot('2027-04-06', get('woeschi'), o), ''); // Tuesday in spring
+  assert.equal(whyNot('2027-07-05', get('woeschi'), o), ''); // Monday in summer
+  assert.equal(whyNot('2026-12-31', get('helvetia'), o), 'closed');
+  assert.equal(whyNot('2026-12-25', get('helvetia'), o), 'soon');
+  assert.equal(whyNot('2027-12-01', get('helvetia'), o), 'outside');
+  assert.equal(isDate('2027-02-30'), false);
+});
+
+test('each password opens its own view, and guessing is slowed down', async () => {
+  assert.equal((await call('/api/enter', {})).role, 'friend');
+  assert.equal((await call('/api/enter', {}, env.HOST_PASSWORD)).role, 'host');
+  assert.equal((await call('/api/state', {}, env.HOST_PASSWORD)).status, 401);
+  assert.equal((await call('/api/state', {}, 'nope')).status, 401);
+  assert.equal((await call('/api/host', null, env.FRIENDS_PASSWORD)).status, 401);
+  assert.equal((await worker.fetch(new Request('http://x/api/host', { headers: { authorization: 'Bearer ' } }), { DB: env.DB })).status, 503);
+  for (let i = 0; i < 20; i++) await call('/api/enter', {}, 'guess' + i);
+  assert.equal((await call('/api/enter', {})).status, 429);
+  await env.DB.exec('DELETE FROM wrong_passwords');
+});
+
+test('a booking takes its restaurant and its evening, and frees them again', async () => {
+  const day = openDays('zebra').find((d) => openDays('capet').includes(d));
+  const first = await book('zebra', day);
+  assert.equal(first.status, 201);
+  assert.equal((await book('zebra', openDays('zebra').at(-1))).error, 'restaurant_taken');
+  assert.equal((await book('capet', day)).error, 'date_taken');
+  const state = await call('/api/state', { tokens: [first.token] });
+  assert.equal(state.mine[0].status, 'pending');
+  assert.ok(!JSON.stringify({ ...state, mine: [] }).includes('ana@example.com'));
+  assert.equal((await call('/api/cancel', { token: first.token })).status, 200);
+  assert.equal((await book('capet', day)).status, 201);
+});
+
+test('two friends at the same moment: only one gets the restaurant', async () => {
+  const days = openDays('ameo').slice(-6);
+  const results = await Promise.all(days.map((d) => book('ameo', d)));
+  assert.equal(results.filter((r) => r.status === 201).length, 1);
+  assert.ok(results.every((r) => r.status === 201 || r.error === 'restaurant_taken'));
+});
+
+test('bad input is refused', async () => {
+  const day = openDays('remy').at(-1);
+  assert.equal((await book('remy', day, { name: ' ' })).status, 400);
+  assert.equal((await book('remy', day, { guests: 9 })).status, 400);
+  assert.equal((await book('nowhere', day)).status, 400);
+  assert.equal((await book('remy', '2027-05-02')).error, 'date_unavailable'); // Sunday
+});
+
+test('the host confirms, declines, blocks dates, marks used and adds a restaurant', async () => {
+  const host = (path, body) => call('/api/host' + path, body, env.HOST_PASSWORD);
+  const day = openDays('helvetia').at(-10);
+  await book('helvetia', day);
+  const id = (await host('')).bookings.find((b) => b.restaurant_id === 'helvetia').id;
+  assert.equal((await host('/booking', { id, status: 'confirmed' })).status, 200);
+  assert.equal((await host('/booking', { id, status: 'declined' })).status, 200);
+  assert.equal((await host('/booking', { id, status: 'confirmed' })).status, 409);
+  await host('/block', { first: day, last: day });
+  assert.equal((await book('helvetia', day)).error, 'date_taken');
+  await host('/unblock', { id: (await host('')).blockedRows[0].id });
+  await host('/used', { restaurant: 'helvetia', used: true });
+  assert.equal((await book('helvetia', day)).error, 'restaurant_taken');
+  assert.equal((await host('/restaurant', { name: 'No 18', address: 'X', days: [2], url: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await host('/restaurant', { name: 'No 18', address: 'X', days: [1, 2, 3, 4, 5, 6] })).status, 200);
+  const added = (await host('')).restaurants.at(-1);
+  assert.equal((await book(added.id, day)).status, 201);
+});
+
+test('calendar evenings are closed until the host opens them, and a failed read keeps the last answer', async () => {
+  const { refreshCalendar } = await import('../src/worker.js');
+  env.CALENDAR_URL = 'https://calendar.invalid';
+  const day = openDays('enoteca-riviera').at(-3);
+  assert.equal((await book('enoteca-riviera', day)).error, 'paused');
+  await refreshCalendar(env, async () => `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=Europe/Zurich:${day.replaceAll('-', '')}T190000\r\nDTEND;TZID=Europe/Zurich:${day.replaceAll('-', '')}T200000\r\nSUMMARY:Private thing\r\nEND:VEVENT\r\nEND:VCALENDAR`);
+  await refreshCalendar(env, async () => { throw new Error('offline'); });
+  assert.equal((await book('enoteca-riviera', day)).error, 'date_taken');
+  assert.ok(!JSON.stringify(await call('/api/state', {})).includes('Private thing'));
+  const host = await call('/api/host', null, env.HOST_PASSWORD);
+  assert.equal(host.calendar.days[0].title, 'Private thing');
+  assert.equal(host.calendar.error, 'offline');
+  await call('/api/host/open', { date: day, open: true }, env.HOST_PASSWORD);
+  assert.equal((await book('enoteca-riviera', day)).status, 201);
+  delete env.CALENDAR_URL;
+});

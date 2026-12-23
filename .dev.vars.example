@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local use. On Cloudflare, set these as secrets.
+# The two passwords must differ: one opens the friends' view, the other the host's view.
+FRIENDS_PASSWORD=""
+HOST_PASSWORD=""
+# First name of the person the friends have dinner with.
+HOST_NAME=""
+# Optional: a calendar whose busy evenings cannot be booked. In Google Calendar: Settings, the calendar,
+# "Integrate calendar", "Secret address in iCal format". Anyone with this address can read the calendar.
+CALENDAR_URL=""
+# Optional: all-day entries block an evening only when their title contains this name.
+CALENDAR_PERSON=""

@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "essen-gehen-2027",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Reads the calendar every 15 minutes.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  // No database_id: Cloudflare creates the database on the first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "essen-gehen-2027" }],
+  // Keeps HOST_NAME if it is set in the dashboard as a plain variable.
+  "keep_vars": true
+}
