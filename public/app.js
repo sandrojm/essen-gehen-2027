@@ -10,7 +10,7 @@ const t = {
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
   weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
   chosen: 'Dein Abend', none: 'Wähle einen Tag im Kalender', name: 'Dein Name', contact: 'Telefon oder E-Mail', message: (h) => h ? `Eine persönliche Nachricht an ${h}` : 'Eine persönliche Nachricht', messageHint: 'Festtagsgrüsse, ein Wunsch, eine Erinnerung', messageSeen: 'Andere Gäste sehen das nicht.', optional: '(freiwillig)', send: 'Abendessen anfragen', sending: 'Wird gesendet',
-  sent: 'Deine Anfrage ist da', sentText: (h) => `Restaurant und Abend sind für dich vorgemerkt. ${h || 'Wir'} ${h ? 'muss' : 'müssen'} noch bestätigen und den Tisch buchen. Die Antwort siehst du hier, in diesem Browser.`,
+  sent: 'Deine Anfrage ist da', sentText: 'Restaurant und Abend sind für dich vorgemerkt. Um die Reservation kümmern wir uns. Sobald der Tisch gebucht ist, steht auf dieser Seite «Bestätigt», wenn du sie in diesem Browser öffnest.',
   tell: 'Kurz Bescheid geben', tellText: (r, d) => `Ich habe mich zum Essen eingetragen: ${r}, ${d}!`, done: 'Fertig', site: 'Website',
   errors: { wrong_code: 'Dieses Passwort stimmt nicht. Versuch es nochmals.', too_many_tries: 'Zu viele falsche Versuche. Bitte warte 15 Minuten.', restaurant_taken: 'Dieses Restaurant wurde gerade vergeben. Bitte wähle ein anderes.', date_taken: 'Dieser Abend wurde gerade vergeben. Bitte wähle einen anderen Tag.', date_unavailable: 'Das Restaurant hat an diesem Abend zu. Bitte wähle einen anderen Tag.', invalid: 'Etwas fehlt oder ist zu lang. Bitte prüfe das Formular.', paused: 'Die Anmeldung ist noch nicht offen. Versuch es später nochmals.', not_configured: 'Diese Seite ist noch nicht eingerichtet.', pickDate: 'Wähle zuerst einen Tag im Kalender.', server: 'Das hat nicht geklappt. Versuch es gleich nochmals.' },
 };
@@ -109,7 +109,7 @@ async function send() {
   try {
     const { token } = await api('bookings', { restaurant: r.id, date, name: $('name').value, contact: $('contact').value, message: $('message').value });
     tokens.push(token); store.set('tokens', JSON.stringify(tokens)); store.set('name', $('name').value); store.set('contact', $('contact').value);
-    $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${s.sent}</h2><p>${esc(r.name)}<br>${esc(long(date))}</p></div></div><div class="done"><p>${esc(s.sentText(state.host))}</p><div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.tellText(r.name, long(date)))}">${s.tell} (WhatsApp)</a><button type="button" class="plain" data-close>${s.done}</button></div></div>`;
+    $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${s.sent}</h2><p>${esc(r.name)}<br>${esc(long(date))}</p></div></div><div class="done"><p>${s.sentText}</p><div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.tellText(r.name, long(date)))}">${s.tell} (WhatsApp)</a><button type="button" class="plain" data-close>${s.done}</button></div></div>`;
     await refresh();
   } catch (e) {
     const message = errorText(e);
