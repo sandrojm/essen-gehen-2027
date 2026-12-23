@@ -129,3 +129,10 @@ button.inline{display:inline;min-height:0;padding:0;border-radius:0;background:n
 #joke p{font:24px/1.25 var(--serif);margin:14px 0 28px}
 /* Snow falls behind everything and lets taps through. */
 #snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+/* The code for the book. Printing the page prints only the code. */
+.qr{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}.qr>div{flex:1 1 260px;max-width:34em}.qr img{flex:none;margin:-8px}.qr .acts{margin-top:14px}
+@page{margin:15mm}
+@media print{
+ body:has(#qr) :is(header,h2,#status,#gate,section:not(#qr),.qr>div){display:none!important}
+ .qr img{width:40mm;height:40mm;margin:0}
+}

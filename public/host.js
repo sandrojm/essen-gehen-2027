@@ -8,6 +8,7 @@ const t = {
   title: manage ? 'Buchungen verwalten' : 'Essen mit mir!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Buchungen' : 'Deine Dates!', sleeps: (n) => n === 0 ? 'Heute Abend!' : n === 1 ? 'Morgen Abend!' : `Noch ${n} Mal schlafen`, noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: 'Karte', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
   restaurants: 'Restaurants', restaurantsNote: 'Markiere ein Restaurant als besucht, wenn du ohne Anmeldung dort warst.', addTitle: 'Restaurant hinzufügen', address: 'Adresse', kitchen: 'Küche', phone: 'Telefon', openOn: 'Abends geöffnet am', add: 'Hinzufügen',
   invite: (h, url, pw) => `Essen mit ${h || 'mir'}? Such dir ein Restaurant und einen Abend aus: ${url}\nPasswort: ${pw}`, inviteTitle: 'Einladung',
+  qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa. Gedruckt ist er mit Rand 4 cm breit, zum Ausschneiden und Einkleben. Schreib das Passwort für /isa daneben, sonst bleibt die Seite zu.', print: 'Drucken', qrImage: 'Als Bild laden',
   gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
   pending: 'Tisch noch nicht reserviert', confirmed: 'Tisch reserviert', toDo: (n, open) => `${n === 1 ? 'Eine Buchung' : `${n} Buchungen`}, ${open ? `${open === 1 ? 'ein Tisch ist' : `${open} Tische sind`} noch zu reservieren.` : 'alle Tische sind reserviert.'}`, note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
   unsent: (n) => `${n === 1 ? 'Zu einer Anmeldung' : `Zu ${n} Anmeldungen`} ging noch keine Slack-Nachricht raus. Der Versand wird automatisch wiederholt.`,
@@ -131,6 +132,7 @@ if (manage) {
     const days = new FormData(e.target).getAll('day').map(Number);
     if (await act('/restaurant', { name: $('rName').value, address: $('rAddress').value, note: $('rNote').value, phone: $('rPhone').value, url: $('rUrl').value, days })) e.target.reset();
   };
+  $('print').onclick = () => window.print();
   $('copy').onclick = async () => {
     if (!state) return;
     const text = t.invite(state.host, `${location.origin}/friends`, state.friendsPassword);

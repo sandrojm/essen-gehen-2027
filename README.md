@@ -39,6 +39,8 @@ Set these in the Vercel project under **Settings, Environment Variables**, then 
 | `CALENDAR_URL` | Optional. Google Calendar's "Secret address in iCal format" |
 | `CALENDAR_PERSON` | Optional. Name that makes an all-day entry count |
 
+`public/qr-isa.svg` and `public/qr-isa.png` hold the address of `/isa` on the live site. Make new ones if the address changes.
+
 ## Develop
 
 ```sh
