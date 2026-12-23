@@ -7,7 +7,14 @@ if (!manage && location.hash === '#verwalten') location.replace('/manage'); // l
 const t = {
   title: manage ? 'Buchungen verwalten' : 'Essen mit mir!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Buchungen' : 'Deine Dates!', sleeps: (n) => n === 0 ? 'Heute Abend!' : n === 1 ? 'Morgen Abend!' : `Noch ${n} Mal schlafen`, noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: 'Karte', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
   restaurants: 'Restaurants', restaurantsNote: 'Markiere ein Restaurant als besucht, wenn du ohne Anmeldung dort warst.', addTitle: 'Restaurant hinzufügen', address: 'Adresse', kitchen: 'Küche', phone: 'Telefon', openOn: 'Abends geöffnet am', add: 'Hinzufügen',
-  invite: (h, url, pw) => `Essen mit ${h || 'mir'}? Such dir ein Restaurant und einen Abend aus: ${url}\nPasswort: ${pw}`, inviteTitle: 'Einladung',
+  // `secret`: until Christmas Eve the gift is a surprise.
+  invite: (h, url, pw, secret) => [
+    'Liebe Familie, liebe Freunde 🎄',
+    `Ich schenke ${h} zu Weihnachten ein Restaurant-Büchlein, und ihr seid Teil davon: Sucht euch ein Restaurant und einen Abend aus und geht mit ${h} fein essen. Ich hüte die Kinder und übernehme die Rechnung. 🍝`,
+    `Hier könnt ihr buchen${secret ? ', am besten gleich heute' : ''}:\n${url}\nPasswort: ${pw}`,
+    ...(secret ? [`Pssst 🤫 ${h} weiss bis Heiligabend noch nichts davon, bitte nichts verraten!`] : []),
+    'Danke & Merry X-Mas\nSandy',
+  ].join('\n\n'), inviteTitle: 'Einladung zum Kopieren',
   qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa. Gedruckt ist er mit Rand 4 cm breit, zum Ausschneiden und Einkleben. Schreib das Passwort für /isa daneben, sonst bleibt die Seite zu.', print: 'Drucken', qrImage: 'Als Bild laden',
   gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
   pending: 'Tisch noch nicht reserviert', confirmed: 'Tisch reserviert', toDo: (n, open) => `${n === 1 ? 'Eine Buchung' : `${n} Buchungen`}, ${open ? `${open === 1 ? 'ein Tisch ist' : `${open} Tische sind`} noch zu reservieren.` : 'alle Tische sind reserviert.'}`, note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
@@ -50,11 +57,20 @@ async function api(path = '', body) {
   if (!r.ok) throw new Error(data.error || 'server');
   return data;
 }
+// Browsers inside other apps, such as Slack's, can refuse the clipboard. Then the text appears, selected, to copy by hand.
+async function copyText(text) {
+  $('invite').hidden = true;
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* try the older way */ }
+  $('invite').value = text; $('invite').hidden = false; $('invite').focus(); $('invite').select();
+  if (!document.execCommand('copy')) return false;
+  $('invite').hidden = true;
+  return true;
+}
 const say = (e) => { $('status').textContent = e ? t.errors[e.message] || t.errors.server : ''; };
 function leave() {
   try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch { /* nothing stored */ }
   password = null; state = undefined;
-  $('content').hidden = true; $('tools').hidden = true; $('gate').hidden = false; $('code').value = '';
+  $('content').hidden = true; $('tools').hidden = true; if (manage) { $('invite').hidden = true; $('invite').value = ''; } $('gate').hidden = false; $('code').value = '';
 }
 async function refresh() {
   try { state = await api(); say(); draw(); return true; } catch (e) {
@@ -132,11 +148,13 @@ if (manage) {
     const days = new FormData(e.target).getAll('day').map(Number);
     if (await act('/restaurant', { name: $('rName').value, address: $('rAddress').value, note: $('rNote').value, phone: $('rPhone').value, url: $('rUrl').value, days })) e.target.reset();
   };
+  $('invite').setAttribute('aria-label', t.inviteTitle);
   $('print').onclick = () => window.print();
   $('copy').onclick = async () => {
     if (!state) return;
-    const text = t.invite(state.host, `${location.origin}/friends`, state.friendsPassword);
-    try { await navigator.clipboard.writeText(text); $('copy').textContent = t.copied; setTimeout(() => { $('copy').textContent = t.copy; }, 2000); } catch { prompt(t.inviteTitle, text); }
+    const text = t.invite(state.host || 'uns', `${location.origin}/friends`, state.friendsPassword, state.today <= '2026-12-24');
+    if (!await copyText(text)) return;
+    $('copy').textContent = t.copied; setTimeout(() => { $('copy').textContent = t.copy; }, 2000);
   };
 }
 $('out').onclick = () => { leave(); say(); };
