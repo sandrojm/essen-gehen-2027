@@ -49,6 +49,7 @@ h3 s{color:var(--soft);text-decoration-color:var(--accent);text-decoration-thick
 #list button{padding:4px 8px;background:none;font-weight:400;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:5px}
 #list button:hover{color:#6a4fc0}
 #map{height:min(520px,60vh);border-radius:4px;background:var(--field);z-index:0;font:inherit}
+#source{margin-top:64px;text-align:center;text-wrap:balance}
 #far{margin-top:8px;text-align:center;text-wrap:balance}
 .pin{display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px}
 .pin-taken{background:var(--lime);color:var(--ink)}
