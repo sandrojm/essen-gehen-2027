@@ -21,7 +21,7 @@ const openDays = (id) => {
   for (let d = FIRST_DAY; d <= LAST_DAY; d = addDays(d, 1)) if (!whyNot(d, r, { today })) out.push(d);
   return out;
 };
-const book = (restaurant, date, more) => call('/api/bookings', { restaurant, date, name: 'Ana', contact: 'ana@example.com', guests: 1, message: '', ...more });
+const book = (restaurant, date, more) => call('/api/bookings', { restaurant, date, name: 'Ana', contact: 'ana@example.com', message: '', ...more });
 
 test('date rules follow opening days, seasons and closures', () => {
   const get = (id) => RESTAURANTS.find((r) => r.id === id), o = { today: '2026-12-23' };
@@ -30,8 +30,8 @@ test('date rules follow opening days, seasons and closures', () => {
   assert.equal(whyNot('2027-02-02', get('woeschi'), o), 'closed'); // Tuesday in winter
   assert.equal(whyNot('2027-04-06', get('woeschi'), o), ''); // Tuesday in spring
   assert.equal(whyNot('2027-07-05', get('woeschi'), o), ''); // Monday in summer
-  assert.equal(whyNot('2026-12-31', get('helvetia'), o), 'closed');
-  assert.equal(whyNot('2026-12-25', get('helvetia'), o), 'soon');
+  assert.equal(whyNot('2026-12-30', get('helvetia'), o), 'outside');
+  assert.equal(whyNot('2027-01-05', get('helvetia'), { today: '2027-01-03' }), 'soon');
   assert.equal(whyNot('2027-12-01', get('helvetia'), o), 'outside');
   assert.equal(isDate('2027-02-30'), false);
 });
@@ -50,7 +50,7 @@ test('each password opens its own view, and guessing is slowed down', async () =
 
 test('a booking takes its restaurant and its evening, and frees them again', async () => {
   const day = openDays('zebra').find((d) => openDays('capet').includes(d));
-  const first = await book('zebra', day);
+  const first = await book('zebra', day, { message: 'Happy new year!' });
   assert.equal(first.status, 201);
   assert.equal((await book('zebra', openDays('zebra').at(-1))).error, 'restaurant_taken');
   assert.equal((await book('capet', day)).error, 'date_taken');
@@ -58,6 +58,8 @@ test('a booking takes its restaurant and its evening, and frees them again', asy
   assert.equal(state.mine[0].status, 'pending');
   assert.deepEqual(state.restaurants.find((r) => r.id === 'zebra').taken, { date: day, name: 'Ana', status: 'pending' });
   assert.ok(!JSON.stringify({ ...state, mine: [] }).includes('ana@example.com'));
+  assert.ok(!JSON.stringify(state).includes('Happy new year!'));
+  assert.equal((await call('/api/host', null, env.HOST_PASSWORD)).bookings[0].message, 'Happy new year!');
   assert.equal((await call('/api/cancel', { token: first.token })).status, 200);
   assert.equal((await book('capet', day)).status, 201);
 });
@@ -72,7 +74,6 @@ test('two friends at the same moment: only one gets the restaurant', async () =>
 test('bad input is refused', async () => {
   const day = openDays('remy').at(-1);
   assert.equal((await book('remy', day, { name: ' ' })).status, 400);
-  assert.equal((await book('remy', day, { guests: 9 })).status, 400);
   assert.equal((await book('nowhere', day)).status, 400);
   assert.equal((await book('remy', '2027-05-02')).error, 'date_unavailable'); // Sunday
 });

@@ -140,13 +140,13 @@ async function guestApi(request, env, path) {
     const mine = (Array.isArray(tokens) ? tokens : []).filter((t) => typeof t === 'string').slice(0, 20);
     const { hostOnly, ...state } = await load(env);
     const bookings = mine.length ? await db(
-      'SELECT token, restaurant_id, date, guests, status FROM bookings WHERE token = ANY($1::text[]) ORDER BY date', [mine]) : [];
+      'SELECT token, restaurant_id, date, status FROM bookings WHERE token = ANY($1::text[]) ORDER BY date', [mine]) : [];
     return json({ ...state, host: env.HOST_NAME || '', mine: bookings });
   }
   if (path === '/api/bookings' && request.method === 'POST') {
     const b = await body(request);
-    const name = text(b.name, 80, true), contact = text(b.contact, 120, true), message = text(b.message, 500, false);
-    if (!Number.isInteger(b.guests) || b.guests < 1 || b.guests > 5 || !isDate(b.date)) refuse(400, 'invalid');
+    const name = text(b.name, 80, true), contact = text(b.contact, 120, true), message = text(b.message, 1000, false);
+    if (!isDate(b.date)) refuse(400, 'invalid');
     const state = await load(env);
     if (state.paused) refuse(503, 'paused');
     const restaurant = state.restaurants.find((r) => r.id === b.restaurant) || refuse(400, 'invalid');
@@ -155,8 +155,8 @@ async function guestApi(request, env, path) {
     if (reason) refuse(409, reason === 'busy' ? 'date_taken' : 'date_unavailable');
     const token = crypto.randomUUID();
     try {
-      await db('INSERT INTO bookings (token, restaurant_id, date, name, contact, guests, message) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-        [token, restaurant.id, b.date, name, contact, b.guests, message]);
+      await db('INSERT INTO bookings (token, restaurant_id, date, name, contact, message, guests) VALUES ($1, $2, $3, $4, $5, $6, 1)',
+        [token, restaurant.id, b.date, name, contact, message]);
     } catch (e) {
       if (e.code !== '23505') throw e; // unique_violation
       refuse(409, e.constraint === 'one_per_restaurant' ? 'restaurant_taken' : 'date_taken');
@@ -178,7 +178,7 @@ async function hostApi(request, env, path) {
   const { db } = env;
   if (path === '/api/host' && request.method === 'GET') {
     const { hostOnly, ...state } = await load(env);
-    const bookings = await db('SELECT id, restaurant_id, date, name, contact, guests, message, status, created_at FROM bookings ORDER BY date, id');
+    const bookings = await db('SELECT id, restaurant_id, date, name, contact, message, status, created_at FROM bookings ORDER BY date, id');
     return json({ ...state, ...hostOnly, bookings, host: env.HOST_NAME || '', friendsPassword: env.FRIENDS_PASSWORD });
   }
   if (request.method !== 'POST') refuse(404, 'not_found');

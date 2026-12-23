@@ -8,7 +8,8 @@ It runs on Vercel: static files in `public/`, one function in `api/`, and a Supa
 
 - Each restaurant can be visited once, because the book has one voucher for each. Each evening holds one dinner.
 - A restaurant's closing days and announced holidays cannot be chosen. They are in `src/restaurants.js`.
-- Dates run to 30 November 2027, when the vouchers end, and start three days from today. New Year's Eve is closed, because vouchers do not combine with special event menus.
+- Dates run from January 2027 to 30 November 2027, when the vouchers end, and start three days from today.
+- Every dinner is one friend with the host.
 - Evenings (18:00 to 22:00) that are busy in the connected calendar are closed. It is read again when someone opens the page and the last answer is over 15 minutes old. All-day entries count only when they name `CALENDAR_PERSON`. Entries marked "free", birthdays and school holidays never count. Friends never see the reason.
 - A sign-up holds its place until the host confirms or declines it. The table itself is booked with the restaurant by the host.
 

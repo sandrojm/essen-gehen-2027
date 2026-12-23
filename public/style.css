@@ -95,3 +95,5 @@ summary{cursor:pointer;min-height:44px;font-weight:600;padding-block:10px}
 .num{display:inline-block;min-width:1.7em;color:var(--soft);font-weight:400}
 .row h3{padding-left:1.7em;text-indent:-1.7em}.num{text-indent:0}
 .who{text-align:right;line-height:1.35}
+blockquote{margin:10px 0;padding:14px 18px;border-radius:6px;background:var(--field);white-space:pre-line;overflow-wrap:anywhere}
+blockquote b{display:block;font-size:15px;color:var(--soft)}

@@ -5,7 +5,7 @@ const T = {
     other: 'Deutsch', title: 'Your dinners', copy: 'Copy invitation', copied: 'Copied', out: 'Log out', signups: 'Sign-ups', map: 'Map', far: 'Gasthof Gyrenbad (8) is about 35 km out of the city. Zoom out to see it.', stillFree: 'Still free', wasThere: 'Visited', calendar: 'Family calendar', blocked: 'Evenings you block yourself', from: 'From', to: 'To', block: 'Block these evenings',
     restaurants: 'Restaurants', restaurantsNote: 'Mark one as visited if you went without a sign-up here.', addTitle: 'Add a restaurant', address: 'Address', kitchen: 'Kitchen', phone: 'Phone', openOn: 'Open for dinner on', add: 'Add restaurant',
     invite: (h, url, pw) => `Dinner with ${h || 'me'}? Pick a restaurant and an evening: ${url}\nPassword: ${pw}`, inviteTitle: 'Invitation',
-    pending: 'Needs your answer', confirmed: 'Confirmed', declined: 'Declined', cancelled: 'Cancelled by guest', party: (name, n) => `${name}, table for ${n} including you.`,
+    pending: 'Needs your answer', confirmed: 'Confirmed', declined: 'Declined', cancelled: 'Cancelled by guest', note: 'Personal note',
     clash: 'Your calendar now has', table: 'Book the table and mention the voucher:', confirm: 'Confirm', decline: 'Decline', callOff: 'Call off', empty: 'No sign-ups yet. Copy the invitation and send it to your friends.', closed: (n) => `Declined and cancelled (${n})`,
     noCalendar: 'No calendar is connected yet, so evenings that are busy at home can still be booked.', unread: (e) => `The calendar could not be read: ${e}.`, stale: 'The last good answer is still in use.', paused: 'Sign-ups stay closed until it can be read.', waiting: 'The calendar has not been read yet. Sign-ups open once it has.',
     read: (d) => `Last read ${d}.`, privacy: 'Friends see these evenings as unavailable, never why.', readNow: 'Read calendar now', evenings: (n) => `${n} evenings closed by your calendar`, open: 'Open anyway', close: 'Close again',
@@ -16,7 +16,7 @@ const T = {
     other: 'English', title: 'Deine Abendessen', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: 'Anmeldungen', map: 'Karte', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
     restaurants: 'Restaurants', restaurantsNote: 'Markiere ein Restaurant als besucht, wenn du ohne Anmeldung dort warst.', addTitle: 'Restaurant hinzufügen', address: 'Adresse', kitchen: 'Küche', phone: 'Telefon', openOn: 'Abends geöffnet am', add: 'Hinzufügen',
     invite: (h, url, pw) => `Essen mit ${h || 'mir'}? Such dir ein Restaurant und einen Abend aus: ${url}\nPasswort: ${pw}`, inviteTitle: 'Einladung',
-    pending: 'Wartet auf deine Antwort', confirmed: 'Bestätigt', declined: 'Abgesagt', cancelled: 'Vom Gast abgesagt', party: (name, n) => `${name}, Tisch für ${n} mit dir.`,
+    pending: 'Wartet auf deine Antwort', confirmed: 'Bestätigt', declined: 'Abgesagt', cancelled: 'Vom Gast abgesagt', note: 'Persönliche Nachricht',
     clash: 'In deinem Kalender steht jetzt', table: 'Tisch reservieren und den Gutschein erwähnen:', confirm: 'Bestätigen', decline: 'Ablehnen', callOff: 'Absagen', empty: 'Noch keine Anmeldungen. Kopiere die Einladung und schick sie deinen Freunden.', closed: (n) => `Abgelehnt und abgesagt (${n})`,
     noCalendar: 'Es ist noch kein Kalender verbunden. Abende, an denen zu Hause etwas los ist, können deshalb gebucht werden.', unread: (e) => `Der Kalender konnte nicht gelesen werden: ${e}.`, stale: 'Der letzte gute Stand gilt weiter.', paused: 'Anmeldungen bleiben zu, bis er gelesen werden kann.', waiting: 'Der Kalender wurde noch nicht gelesen. Danach öffnen die Anmeldungen.',
     read: (d) => `Zuletzt gelesen: ${d}.`, privacy: 'Freunde sehen nur, dass diese Abende nicht gehen, nie warum.', readNow: 'Kalender jetzt lesen', evenings: (n) => `${n} Abende durch den Kalender gesperrt`, open: 'Trotzdem öffnen', close: 'Wieder sperren',
@@ -74,7 +74,7 @@ function draw() {
   const clash = new Map(state.calendar.days.filter((d) => !d.opened).map((d) => [d.date, d.title]));
   const card = (b) => {
     const r = find(b.restaurant_id), live = active.includes(b);
-    return `<div class="card"><div><h3>${esc(r.name)}, ${esc(fmt(b.date))}</h3><p>${esc(s.party(b.name, b.guests + 1))} ${esc(b.contact)}</p>${b.message ? `<p>“${esc(b.message)}”</p>` : ''}
+    return `<div class="card"><div><h3>${esc(r.name)}, ${esc(fmt(b.date))}</h3><p>${esc(b.name)}, ${esc(b.contact)}</p>${b.message ? `<blockquote><b>${s.note}</b>${esc(b.message)}</blockquote>` : ''}
     ${live && clash.has(b.date) ? `<p class="error">${s.clash}: ${esc(clash.get(b.date))}</p>` : ''}<p class="state ${esc(b.status)}">${esc(s[b.status])}</p>${live ? `<p class="note">${s.table} ${link(r)}</p>` : ''}</div>
     ${live ? `<div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : ''}<button class="plain" data-booking="${b.id}" data-status="declined">${b.status === 'pending' ? s.decline : s.callOff}</button></div>` : ''}</div>`;
   };
@@ -103,7 +103,7 @@ $('content').onclick = async (e) => {
   if (lists.length === openLists.length) lists.forEach((x, i) => { x.open = openLists[i]; });
 };
 $('blockForm').onsubmit = async (e) => { e.preventDefault(); if (await act('/block', { first: $('first').value, last: $('last').value })) e.target.reset(); };
-$('first').onchange = () => { $('last').min = $('first').value || '2026-12-01'; if ($('last').value < $('first').value) $('last').value = $('first').value; };
+$('first').onchange = () => { $('last').min = $('first').value || '2027-01-01'; if ($('last').value < $('first').value) $('last').value = $('first').value; };
 $('addForm').onsubmit = async (e) => {
   e.preventDefault();
   const days = new FormData(e.target).getAll('day').map(Number);
