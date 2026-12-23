@@ -84,7 +84,7 @@ const say = (e) => { $('status').textContent = e ? t.errors[e.message] || t.erro
 function leave() {
   try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch { /* nothing stored */ }
   password = null; state = undefined;
-  $('content').hidden = true; $('tools').hidden = true; if (manage) { $('invite').hidden = true; $('invite').value = ''; $('qrCode').removeAttribute('src'); $('qrLink').removeAttribute('href'); } $('gate').hidden = false; $('code').value = '';
+  $('content').hidden = true; if (manage) { $('tools').hidden = true; $('invite').hidden = true; $('invite').value = ''; $('qrCode').removeAttribute('src'); $('qrLink').removeAttribute('href'); } $('gate').hidden = false; $('code').value = '';
 }
 async function refresh() {
   try { state = await api(); say(); draw(); if (manage) drawCode(state.hostPassword).catch(console.error); return true; } catch (e) {
@@ -111,7 +111,7 @@ function words() {
 
 function draw() {
   const s = t;
-  $('gate').hidden = true; $('content').hidden = false; $('tools').hidden = false;
+  $('gate').hidden = true; $('content').hidden = false; if (manage) $('tools').hidden = false;
   const find = (id) => state.restaurants.find((r) => r.id === id) || { name: id, phone: '', url: '' };
   const bookings = $('bookings'), map = () => drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${r.taken ? `<span class="name">${esc(r.taken.name)}</span> ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
   if (!manage) {
@@ -171,7 +171,7 @@ if (manage) {
     $('copy').textContent = t.copied; setTimeout(() => { $('copy').textContent = t.copy; }, 2000);
   };
 }
-$('out').onclick = () => { leave(); say(); };
+if (manage) $('out').onclick = () => { leave(); say(); };
 $('gateForm').onsubmit = async (e) => {
   e.preventDefault(); $('codeButton').disabled = true;
   const given = $('code').value.trim();
