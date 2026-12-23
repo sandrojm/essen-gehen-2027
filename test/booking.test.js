@@ -1,19 +1,19 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { getPlatformProxy } from 'wrangler';
-import worker from '../src/worker.js';
+import { PGlite } from '@electric-sql/pglite';
+import { handle } from '../src/server.js';
 import { RESTAURANTS } from '../src/restaurants.js';
 import { addDays, FIRST_DAY, LAST_DAY, isDate, todayInZurich, whyNot } from '../public/dates.js';
 
-let proxy, env;
+let pg, env;
 before(async () => {
-  proxy = await getPlatformProxy({ persist: false });
-  env = { DB: proxy.env.DB, HOST_NAME: 'Test', FRIENDS_PASSWORD: 'grüezi friends', HOST_PASSWORD: 'host-secret' };
+  pg = new PGlite();
+  env = { db: async (sql, params) => (await pg.query(sql, params)).rows, HOST_NAME: 'Test', FRIENDS_PASSWORD: 'grüezi friends', HOST_PASSWORD: 'host-secret' };
 });
-after(() => proxy.dispose());
+after(() => pg.close());
 
 const call = async (path, body, key = env.FRIENDS_PASSWORD, method = body ? 'POST' : 'GET') => {
-  const r = await worker.fetch(new Request('http://x' + path, { method, headers: { authorization: 'Bearer ' + encodeURIComponent(key) }, body: body && JSON.stringify(body) }), env);
+  const r = await handle(new Request('http://x' + path, { method, headers: { authorization: 'Bearer ' + encodeURIComponent(key) }, body: body && JSON.stringify(body) }), env);
   return { status: r.status, ...(await r.json()) };
 };
 const openDays = (id) => {
@@ -42,10 +42,10 @@ test('each password opens its own view, and guessing is slowed down', async () =
   assert.equal((await call('/api/state', {}, env.HOST_PASSWORD)).status, 401);
   assert.equal((await call('/api/state', {}, 'nope')).status, 401);
   assert.equal((await call('/api/host', null, env.FRIENDS_PASSWORD)).status, 401);
-  assert.equal((await worker.fetch(new Request('http://x/api/host', { headers: { authorization: 'Bearer ' } }), { DB: env.DB })).status, 503);
+  assert.equal((await handle(new Request('http://x/api/host', { headers: { authorization: 'Bearer ' } }), { db: env.db })).status, 503);
   for (let i = 0; i < 20; i++) await call('/api/enter', {}, 'guess' + i);
   assert.equal((await call('/api/enter', {})).status, 429);
-  await env.DB.exec('DELETE FROM wrong_passwords');
+  await env.db('DELETE FROM wrong_passwords');
 });
 
 test('a booking takes its restaurant and its evening, and frees them again', async () => {
@@ -96,12 +96,16 @@ test('the host confirms, declines, blocks dates, marks used and adds a restauran
 });
 
 test('calendar evenings are closed until the host opens them, and a failed read keeps the last answer', async () => {
-  const { refreshCalendar } = await import('../src/worker.js');
   env.CALENDAR_URL = 'https://calendar.invalid';
   const day = openDays('enoteca-riviera').at(-3);
+  const offline = async () => { throw new Error('offline'); };
+  env.readCalendar = offline;
   assert.equal((await book('enoteca-riviera', day)).error, 'paused');
-  await refreshCalendar(env, async () => `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=Europe/Zurich:${day.replaceAll('-', '')}T190000\r\nDTEND;TZID=Europe/Zurich:${day.replaceAll('-', '')}T200000\r\nSUMMARY:Private thing\r\nEND:VEVENT\r\nEND:VCALENDAR`);
-  await refreshCalendar(env, async () => { throw new Error('offline'); });
+  env.readCalendar = async () => `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=Europe/Zurich:${day.replaceAll('-', '')}T190000\r\nDTEND;TZID=Europe/Zurich:${day.replaceAll('-', '')}T200000\r\nSUMMARY:Private thing\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+  await call('/api/host/calendar', {}, env.HOST_PASSWORD);
+  env.readCalendar = offline;
+  assert.equal((await call('/api/host', null, env.HOST_PASSWORD)).calendar.error, null); // still fresh, not read again
+  await call('/api/host/calendar', {}, env.HOST_PASSWORD);
   assert.equal((await book('enoteca-riviera', day)).error, 'date_taken');
   assert.ok(!JSON.stringify(await call('/api/state', {})).includes('Private thing'));
   const host = await call('/api/host', null, env.HOST_PASSWORD);

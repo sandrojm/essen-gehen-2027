@@ -1,4 +1,4 @@
-# Copy to .dev.vars for local use. On Cloudflare, set these as secrets.
+# Copy to .dev.vars for local use. On Vercel, set these as environment variables.
 # The two passwords must differ: one opens the friends' view, the other the host's view.
 FRIENDS_PASSWORD=""
 HOST_PASSWORD=""

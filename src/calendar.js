@@ -85,7 +85,7 @@ export function busyEvenings(ics, { from, to, person = '' }) {
 }
 
 export async function fetchCalendar(url) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
   const body = r.ok ? await r.text() : '';
   if (!body.startsWith('BEGIN:VCALENDAR')) throw new Error(`The calendar address answered ${r.status} without a calendar`);
   return body;

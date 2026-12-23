@@ -1,4 +1,4 @@
-// Collected on 23 December 2026 from the book's page, the restaurants' own sites and public listings.
+// Collected on 23 December 2026 from the printed book's list, the restaurants' own sites and public listings.
 // days: weekdays with dinner (0 = Sunday). months: overrides of days for a month (1-12).
 // closed: [from, to] holiday closures, both inclusive.
 const tueSat = [2, 3, 4, 5, 6], wedSat = [3, 4, 5, 6], monSat = [1, 2, 3, 4, 5, 6];
@@ -18,6 +18,7 @@ export const RESTAURANTS = [
   { id: 'la-santa-sete', name: 'La Santa Sete', en: 'Swiss and Mediterranean', de: 'Schweizerisch und mediterran', address: 'Zollstrasse 111, 8005 Zürich', phone: '+41 44 440 15 44', url: '', days: tueSat, closed: [] },
   { id: 'marktkueche', name: 'Marktküche', en: 'Refined vegetarian and vegan', de: 'Gehobene vegetarische und vegane Küche', address: 'Feldstrasse 98, 8004 Zürich', phone: '+41 44 211 22 11', url: 'https://www.marktkueche.ch/', days: wedSat, closed: [['2026-12-21', '2027-01-03']] },
   { id: 'remy', name: 'Rémy', en: 'Modern European, seasonal', de: 'Modern europäisch, saisonal', address: 'Kalkbreitestrasse 33, 8003 Zürich', phone: '+41 44 300 33 33', url: 'https://www.remy.restaurant/', days: wedSat, closed: [['2026-12-21', '2027-01-05']] },
+  { id: 'schoenau', name: 'Schönau', en: 'Mediterranean plates to share, with a bar', de: 'Mediterrane Gerichte zum Teilen, mit Bar', address: 'Hohlstrasse 78, 8004 Zürich', phone: '+41 44 242 66 00', url: 'https://www.schoenaubar.ch', days: tueSat, closed: [['2026-12-24', '2027-01-04']] },
   { id: 'weisses-roessli', name: 'Weisses Rössli', en: 'Seasonal cooking, two to five courses', de: 'Saisonale Küche, zwei bis fünf Gänge', address: 'Bederstrasse 96, 8002 Zürich', phone: '+41 44 212 63 00', url: 'https://www.weisses-roessli.ch', days: tueSat, closed: [['2026-12-24', '2027-01-07']] },
   { id: 'franz', name: 'Wirtschaft im Franz', en: 'Modern and seasonal, mostly organic', de: 'Modern und saisonal, vorwiegend biologisch', address: 'Bremgartnerstrasse 18, 8003 Zürich', phone: '+41 43 558 44 22', url: 'https://www.wirtschaftimfranz.ch', days: wedSat, closed: [['2026-12-24', '2027-01-06']] },
   { id: 'woeschi', name: 'Wöschi', en: 'Seasonal surprise tasting menu by the lake', de: 'Saisonales Überraschungsmenü am See', address: 'Seestrasse 457, 8038 Zürich', phone: '+41 43 243 18 89', url: 'https://www.woeschi.ch', days: tueSat, months: { 1: wedSat, 2: wedSat, 3: wedSat, 7: monSat, 8: monSat }, closed: [] },
