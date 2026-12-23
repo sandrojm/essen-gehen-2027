@@ -1,11 +1,11 @@
 import { drawMap } from './map.js';
-import { calendarLink, dinnerTitle, weekday } from './dates.js';
+import { calendarLink, dinnerTitle } from './dates.js';
 
 // Serves two pages, each with its own password: isa.html shows the host the dinners, manage.html is where they are managed.
 const manage = document.body.dataset.page === 'manage';
 if (!manage && location.hash === '#verwalten') location.replace('/manage'); // links in older Slack messages
 const t = {
-  title: manage ? 'Buchungen verwalten' : 'Essen mit mir!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Buchungen' : 'Deine Dates!', with: 'mit', noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: 'Karte', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
+  title: manage ? 'Buchungen verwalten' : 'Essen mit mir!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Buchungen' : 'Deine Dates!', sleeps: (n) => n === 0 ? 'Heute Abend!' : n === 1 ? 'Morgen Abend!' : `Noch ${n} Mal schlafen`, noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: 'Karte', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
   restaurants: 'Restaurants', restaurantsNote: 'Markiere ein Restaurant als besucht, wenn du ohne Anmeldung dort warst.', addTitle: 'Restaurant hinzufügen', address: 'Adresse', kitchen: 'Küche', phone: 'Telefon', openOn: 'Abends geöffnet am', add: 'Hinzufügen',
   invite: (h, url, pw) => `Essen mit ${h || 'mir'}? Such dir ein Restaurant und einen Abend aus: ${url}\nPasswort: ${pw}`, inviteTitle: 'Einladung',
   gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
@@ -26,8 +26,14 @@ let password = stored(KEY);
 let state;
 const fmt = (d) => new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d + 'T00:00:00Z'));
 
-// '2027-01-23' becomes '23.01 (Samstag)'. Every dinner is in 2027, so the year can go.
-const shortDay = (d) => `${d.slice(8)}.${d.slice(5, 7)} (${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][weekday(d)]})`;
+const part = (d, o) => new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', ...o }).format(new Date(d + 'T00:00:00Z'));
+
+// One dinner as a voucher: the date on the stub, then the friend, the restaurant and the personal note.
+function ticket(b, r, next) {
+  const nights = Math.round((Date.parse(b.date) - Date.parse(state.today)) / 864e5);
+  return `<li class="ticket${nights < 0 ? ' past' : ''}"><div class="stub"><span>${part(b.date, { weekday: 'long' })}</span><b>${Number(b.date.slice(8))}</b><span>${part(b.date, { month: 'long' })}</span></div>
+    <div class="body"><div>${next ? `<p class="soon">${t.sleeps(nights)}</p>` : ''}<h3>${esc(b.name)}</h3><p class="place"><b>${esc(r.name)}</b>${r.address ? `<br>${esc(r.address)}` : ''}</p></div>${b.message ? `<p class="wish">${esc(b.message)}</p>` : ''}</div></li>`;
+}
 
 // '079 123 45 67' becomes '41791234567'; '' when it is not a phone number.
 function whatsappNumber(contact) {
@@ -78,7 +84,9 @@ function draw() {
   const find = (id) => state.restaurants.find((r) => r.id === id) || { name: id, phone: '', url: '' };
   const bookings = $('bookings'), map = () => drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${r.taken ? `<span class="name">${esc(r.taken.name)}</span> ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
   if (!manage) {
-    bookings.innerHTML = state.bookings.length ? `<ul class="dates">${state.bookings.map((b) => `<li><span class="when">${esc(shortDay(b.date))}</span><h3>${esc(find(b.restaurant_id).name)} <span class="with">${s.with}</span> <span class="guest">${esc(b.name)}</span></h3>${b.message ? `<p>${esc(b.message)}</p>` : ''}</li>`).join('')}</ul>` : `<p>${s.noDates}</p>`;
+    // What is still to come goes first, in order of date.
+    const ahead = state.bookings.filter((b) => b.date >= state.today), past = state.bookings.filter((b) => b.date < state.today);
+    bookings.innerHTML = state.bookings.length ? `<ul class="tickets">${[...ahead, ...past].map((b) => ticket(b, find(b.restaurant_id), b === ahead[0])).join('')}</ul>` : `<p>${s.noDates}</p>`;
     map();
     return;
   }

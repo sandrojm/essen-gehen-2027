@@ -2,7 +2,7 @@ import { drawMap } from './map.js';
 import { FIRST_DAY, LAST_DAY, addDays, weekday, whyNot } from './dates.js';
 
 const t = {
-  title: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
+  title: (h) => h ? `Essen mit ${h}!` : 'Essen in Zürich', entry: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
   intro: (h) => `${h ? h + ' hat' : 'Wir haben'} ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.`,
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
   emojis: 'Emoji einfügen', veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
@@ -132,7 +132,7 @@ async function send() {
 
 function calendarFile(b) {
   const r = state.restaurants.find((x) => x.id === b.restaurant_id), c = (x) => x.replace(/[\\,;]/g, '\\$&'), day = (d) => d.replaceAll('-', '');
-  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//dinner//EN', 'BEGIN:VEVENT', `UID:${b.token}`, `DTSTAMP:${day(state.today)}T000000Z`, `DTSTART;VALUE=DATE:${day(b.date)}`, `DTEND;VALUE=DATE:${day(addDays(b.date, 1))}`, `SUMMARY:${c(`${t.title(state.host)}: ${r.name}`)}`, `LOCATION:${c(r.address)}`, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//dinner//EN', 'BEGIN:VEVENT', `UID:${b.token}`, `DTSTAMP:${day(state.today)}T000000Z`, `DTSTART;VALUE=DATE:${day(b.date)}`, `DTEND;VALUE=DATE:${day(addDays(b.date, 1))}`, `SUMMARY:${c(`${t.entry(state.host)}: ${r.name}`)}`, `LOCATION:${c(r.address)}`, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), download: 'dinner.ics' });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
