@@ -19,3 +19,6 @@ export function whyNot(day, restaurant, { today, busy = [], blocked = [] }) {
   const days = restaurant.months?.[Number(day.slice(5, 7))] || restaurant.days;
   return days.includes(weekday(day)) ? '' : 'closed';
 }
+
+// Title of a dinner's calendar entry. The host's view knows its own entries by it.
+export const dinnerTitle = (guest, restaurant) => `Essen mit ${guest.replace(/\s+/g, ' ')}, ${restaurant}`;
