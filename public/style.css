@@ -27,6 +27,8 @@ textarea{min-height:104px;resize:vertical;display:block}
 .name{padding:2px 9px;border-radius:99px;background:var(--lime)}
 
 .top{padding-block:clamp(36px,6vw,72px) clamp(28px,4vw,48px);text-align:center}
+.top .letter{max-width:34em;margin:26px auto 0;text-align:left;font:18px/1.5 var(--serif)}
+.top .letter p{max-width:none;margin:0 0 .8em}.top .letter p:last-child{margin:0;font-weight:560}
 .tree{display:block;width:30px;margin:0 auto 14px;fill:var(--accent);stroke:var(--accent);stroke-width:1;stroke-linejoin:round}
 .top p{max-width:32em;margin:16px auto 0}
 main{padding-bottom:80px}

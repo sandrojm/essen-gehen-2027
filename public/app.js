@@ -3,7 +3,15 @@ import { FIRST_DAY, LAST_DAY, addDays, weekday, whyNot } from './dates.js';
 
 const t = {
   title: (h) => h ? `Essen mit ${h}!` : 'Essen in Zürich', entry: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
-  intro: (h) => `${h ? h + ' hat' : 'Wir haben'} ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.`,
+  hello: 'Wir haben ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.',
+  // Shown once the password is in. `h` is already escaped.
+  letter: (h) => [
+    `Ich habe ${h} das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a> geschenkt: 18&nbsp;Restaurants, 18&nbsp;Gutscheine. Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben unsere Kinder ihr Veto eingelegt.`,
+    'Aber es müssen ja nicht beide leiden. Es reicht, wenn ich leide.',
+    `Darum der Plan: Du gehst mit ${h} essen, ich hüte die Kinder. (Deine kannst du auch gleich vorbeibringen. Spass. Auf gar keinen Fall.)`,
+    'Das Kostbarste, was man schenken kann, ist Zeit. Also such dir ein Restaurant und einen Abend aus, und habt es richtig lustig!',
+    'Sandy',
+  ],
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
   emojis: 'Emoji einfügen', veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
   add: 'In den Kalender',
@@ -49,7 +57,8 @@ async function refresh() {
 function draw() {
   const s = t, host = state?.host;
   document.title = s.title(host);
-  $('title').textContent = s.title(host); $('intro').textContent = s.intro(host);
+  $('title').textContent = s.title(host);
+  $('intro').className = host ? 'letter' : ''; $('intro').innerHTML = host ? s.letter(esc(host)).map((p) => `<p>${p}</p>`).join('') : `<p>${s.hello}</p>`;
   $('status').textContent = problem ? s.errors[problem] || s.errors.server : state?.paused ? s.errors.paused : '';
   $('status').className = problem || state?.paused ? 'error' : '';
   $('gate').hidden = Boolean(state) || Boolean(problem && !['wrong_code', 'too_many_tries'].includes(problem));
