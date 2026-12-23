@@ -7,7 +7,7 @@ const t = {
   // Shown once the password is in. `h` and `kids` are already escaped.
   letter: (h, kids) => [
     'Liebe Familie, liebe Freunde',
-    `${h} bekommt von mir zu Weihnachten das Kostbarste, was es gibt: Zeit mit ihren Liebsten.&nbsp;🎁 Genauer gesagt: gutes Essen in bester Gesellschaft.`,
+    `${h} bekommt von mir zu Weihnachten das, was mit Kindern immer fehlt: Zeit.&nbsp;🎁 Und zwar mit euch, bei einem feinen Znacht.`,
     `Warum nicht mit mir? Da haben ${kids || 'unsere Kinder'} ein fettes Veto eingelegt. Aber es müssen ja nicht beide zu Hause leiden. Es reicht, wenn ich leide.&nbsp;😭`,
     `Darum der Plan: Du gehst mit ${h} entspannt essen, und ich hüte die Kinder.&nbsp;🍝 (Deine kannst du auch gleich bei mir abgeben, einfach <button type="button" class="inline" id="kids">hier anmelden</button>.)`,
     'Du bist also ganz unfreiwillig auch Teil des Geschenks (wenn du magst&nbsp;😉).',
