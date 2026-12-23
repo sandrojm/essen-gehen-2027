@@ -9,7 +9,7 @@ export function drawMap(el, restaurants, popup) {
   if (!m) {
     const map = L.map(el, { scrollWheelZoom: false, dragging: !L.Browser.mobile, /* one finger scrolls the page, two move the map */ zoomSnap: 0.5, maxZoom: 18 });
     map.attributionControl.setPrefix(false);
-    L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/3857/{z}/{x}/{y}.jpeg', { maxZoom: 18, attribution: '&copy; <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a>' }).addTo(map);
+    L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/3857/{z}/{x}/{y}.jpeg', { maxZoom: 18, opacity: 0.55, attribution: '&copy; <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a>' }).addTo(map);
     m = { map, pins: L.layerGroup().addTo(map) };
     maps.set(el, m);
     map.fitBounds(placed.filter((r) => !r.far).map((r) => r.at), { padding: [28, 28] });
