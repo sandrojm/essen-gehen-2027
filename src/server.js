@@ -219,7 +219,7 @@ async function manageApi(request, env, path) {
     // The notes are for the host alone, so this page only learns that there is one.
     const bookings = await db(`SELECT id, restaurant_id, date, name, contact, message <> '' AS has_message, status FROM bookings WHERE ${LIVE}`);
     const [{ n: unsent }] = await db(`SELECT COUNT(*)::int AS n FROM bookings WHERE ${UNTOLD}`);
-    return json({ ...state, ...hostOnly, bookings, unsent: env.SLACK_WEBHOOK_URL ? unsent : 0, host: env.HOST_NAME || '', friendsPassword: env.FRIENDS_PASSWORD });
+    return json({ ...state, ...hostOnly, bookings, unsent: env.SLACK_WEBHOOK_URL ? unsent : 0, host: env.HOST_NAME || '', friendsPassword: env.FRIENDS_PASSWORD, hostPassword: env.HOST_PASSWORD });
   }
   if (request.method !== 'POST') refuse(404, 'not_found');
   const b = await body(request);

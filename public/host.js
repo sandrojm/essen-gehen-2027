@@ -15,7 +15,7 @@ const t = {
     ...(secret ? [`Pssst 🤫 ${h} weiss bis zum 25.12. noch nichts davon, bitte nichts verraten!`] : []),
     'Danke & Merry X-Mas\nSandy',
   ].join('\n\n'), inviteTitle: 'Einladung zum Kopieren',
-  qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa. Gedruckt ist er mit Rand 4 cm breit, zum Ausschneiden und Einkleben. Schreib das Passwort für /isa daneben, sonst bleibt die Seite zu.', print: 'Drucken', qrImage: 'Als Bild laden',
+  qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa, das Passwort dazu steht darunter. Gedruckt ist er mit Rand 4 cm breit, zum Ausschneiden und Einkleben.', qrPassword: (pw) => `Passwort: ${pw} ❤️`, qrAlt: 'QR-Code mit Passwort für /isa', print: 'Drucken', qrImage: 'Als Bild laden',
   gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
   pending: 'Tisch noch nicht reserviert', confirmed: 'Tisch reserviert', toDo: (n, open) => `${n === 1 ? 'Eine Buchung' : `${n} Buchungen`}, ${open ? `${open === 1 ? 'ein Tisch ist' : `${open} Tische sind`} noch zu reservieren.` : 'alle Tische sind reserviert.'}`, note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
   unsent: (n) => `${n === 1 ? 'Zu einer Anmeldung' : `Zu ${n} Anmeldungen`} ging noch keine Slack-Nachricht raus. Der Versand wird automatisch wiederholt.`,
@@ -66,14 +66,28 @@ async function copyText(text) {
   $('invite').hidden = true;
   return true;
 }
+// The code for the book with the password below it, as one picture to print or to save.
+async function drawCode(pw) {
+  const code = new Image(); code.src = 'qr-isa.png'; await code.decode();
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), size = canvas.width = 1200;
+  canvas.height = 1360;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, canvas.height);
+  ctx.drawImage(code, 0, 0, size, size);
+  const text = t.qrPassword(pw), font = (px) => { ctx.font = `600 ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`; };
+  font(88); font(Math.min(88, Math.floor(88 * 1080 / ctx.measureText(text).width)));
+  ctx.fillStyle = '#1c1a22'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, size / 2, 1230);
+  if (!state) return; // signed out meanwhile
+  $('qrCode').alt = t.qrAlt; $('qrCode').src = $('qrLink').href = canvas.toDataURL('image/png');
+}
 const say = (e) => { $('status').textContent = e ? t.errors[e.message] || t.errors.server : ''; };
 function leave() {
   try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch { /* nothing stored */ }
   password = null; state = undefined;
-  $('content').hidden = true; $('tools').hidden = true; if (manage) { $('invite').hidden = true; $('invite').value = ''; } $('gate').hidden = false; $('code').value = '';
+  $('content').hidden = true; $('tools').hidden = true; if (manage) { $('invite').hidden = true; $('invite').value = ''; $('qrCode').removeAttribute('src'); $('qrLink').removeAttribute('href'); } $('gate').hidden = false; $('code').value = '';
 }
 async function refresh() {
-  try { state = await api(); say(); draw(); return true; } catch (e) {
+  try { state = await api(); say(); draw(); if (manage) drawCode(state.hostPassword).catch(console.error); return true; } catch (e) {
     if (e.message === 'wrong_code') leave();
     say(e);
     return false;
