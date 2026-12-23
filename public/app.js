@@ -6,14 +6,14 @@ const t = {
   hello: 'Wir haben ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.',
   // Shown once the password is in. `h` is already escaped.
   letter: (h) => [
-    `Ich habe ${h} das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a> geschenkt: 18&nbsp;Restaurants, 18&nbsp;Gutscheine. Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben unsere Kinder ihr Veto eingelegt.`,
-    'Aber es müssen ja nicht beide leiden. Es reicht, wenn ich leide.',
-    `Darum der Plan: Du gehst mit ${h} essen, ich hüte die Kinder. (Deine Kinder kannst du auch gleich bei mir abgeben, einfach <button type="button" class="inline" id="kids">hier anmelden</button>.)`,
-    'Das Kostbarste, was man schenken kann, ist Zeit. Also such dir ein Restaurant und einen Abend aus, und habt es richtig lustig!',
+    `Ich habe ${h} das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a> geschenkt: 18&nbsp;Restaurants, 18&nbsp;Gutscheine. 🎁 Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben unsere Kinder ihr Veto eingelegt.`,
+    'Aber es müssen ja nicht beide leiden. Es reicht, wenn ich leide. 😭',
+    `Darum der Plan: Du gehst mit ${h} essen 🍝, ich hüte die Kinder. (Deine Kinder kannst du auch gleich bei mir abgeben, einfach <button type="button" class="inline" id="kids">hier anmelden</button>.)`,
+    'Das Kostbarste, was man schenken kann, ist Zeit. Also such dir ein Restaurant und einen Abend aus, und habt es richtig lustig! 🥂',
     'Sandy',
   ],
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
-  emojis: 'Emoji einfügen', veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
+  emojis: 'Emoji einfügen', veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', used: 'Schon besucht', mine: 'Dein Date',
   add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
   weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
@@ -63,18 +63,13 @@ function draw() {
   $('status').className = problem || state?.paused ? 'error' : '';
   $('gate').hidden = Boolean(state) || Boolean(problem && !['wrong_code', 'too_many_tries'].includes(problem));
   $('gateTitle').textContent = s.gate; $('gateText').textContent = s.gateText; $('codeLabel').textContent = s.code; $('codeButton').textContent = s.enter;
-  $('choose').hidden = !state; $('mine').hidden = !state?.mine.length;
+  $('choose').hidden = !state;
   if (!state) return;
-  const name = (id) => state.restaurants.find((r) => r.id === id)?.name || '';
-  $('mineTitle').textContent = s.mine(host, state.mine.length);
-  $('mineList').innerHTML = state.mine.map((b) => {
-    return `<li><div><strong>${esc(name(b.restaurant_id))}</strong>${esc(long(b.date))}</div><div class="acts"><button class="plain" data-ics="${esc(b.token)}">${s.add}</button></div></li>`;
-  }).join('');
   const free = (r) => !r.used && !r.taken;
   // Gone for this visitor: struck through, unless the booking is their own.
-  const own = new Set(state.mine.map((b) => b.restaurant_id));
+  const own = new Map(state.mine.map((b) => [b.restaurant_id, b]));
   const title = (r) => `<h3>${free(r) || own.has(r.id) ? esc(r.name) : `<s>${esc(r.name)}</s>`}${leaf(r)}</h3>`;
-  const who = (r) => (r.taken ? `<span class="name">${esc(r.taken.name)}</span><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}` : `<span class="note">${s.used}</span>`);
+  const who = (r) => (own.has(r.id) ? `<span class="name">${s.mine}</span><br>${esc(long(own.get(r.id).date))}<br><button data-ics="${esc(own.get(r.id).token)}">${s.add}</button>` : r.taken ? `<span class="name">${esc(r.taken.name)}</span><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}` : `<span class="note">${s.used}</span>`);
   $('list').innerHTML = state.restaurants.map((r) => `<li><span class="num">${r.number}</span>${title(r)}<p class="note"><span class="kitchen">${esc(r.short || r.de)}</span>${esc(r.address)}</p>${
     free(r) ? `<button data-pick="${esc(r.id)}" aria-label="${esc(`${s.pick}: ${r.name}`)}"${state.paused ? ' disabled' : ''}>${s.pick}</button>` : `<div class="who">${who(r)}</div>`}</li>`).join('');
   $('far').textContent = s.far;
@@ -156,9 +151,9 @@ $('gateForm').onsubmit = async (e) => {
   } catch (err) { problem = err.message; draw(); }
   $('codeButton').disabled = false;
 };
-$('choose').onclick = (e) => { const b = e.target.closest('[data-pick]'); if (b) open(b.dataset.pick); };
-$('mineList').onclick = (e) => {
-  const ics = e.target.closest('[data-ics]');
+$('choose').onclick = (e) => {
+  const pick = e.target.closest('[data-pick]'), ics = e.target.closest('[data-ics]');
+  if (pick) open(pick.dataset.pick);
   if (ics) calendarFile(state.mine.find((b) => b.token === ics.dataset.ics));
 };
 // The easter egg in the letter.
