@@ -84,9 +84,13 @@ export function busyEvenings(ics, { from, to, person = '' }) {
   return [...found].filter(([d]) => isDate(d)).sort().map(([date, titles]) => ({ date, title: titles.join(', ') }));
 }
 
+// The messages appear in the host's view.
 export async function fetchCalendar(url) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
-  const body = r.ok ? await r.text() : '';
-  if (!body.startsWith('BEGIN:VCALENDAR')) throw new Error(`The calendar address answered ${r.status} without a calendar`);
+  let r, body;
+  try {
+    r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    body = await r.text();
+  } catch { throw new Error('Die Kalenderadresse ist nicht erreichbar'); }
+  if (!r.ok || !body.startsWith('BEGIN:VCALENDAR')) throw new Error(`Unter der Kalenderadresse liegt kein Kalender (Antwort ${r.status})`);
   return body;
 }

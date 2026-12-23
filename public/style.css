@@ -27,7 +27,6 @@ textarea{min-height:84px;resize:vertical;display:block}
 .words{padding-block:64px 48px}
 .plate{align-self:stretch;position:relative}
 .plate svg{position:absolute;width:min(620px,130%);left:0;top:50%;transform:translateY(-50%)}
-#lang{position:absolute;left:-10px;top:12px;z-index:1;min-height:44px;padding:6px 10px;background:var(--blue);color:#fff;box-shadow:none;font-weight:600}
 main{padding-block:40px 72px}
 main h2{font-size:32px;margin-bottom:6px}
 #mine{margin-bottom:48px}
@@ -84,7 +83,6 @@ summary{cursor:pointer;min-height:44px;font-weight:600;padding-block:10px}
  dialog{width:100vw;height:100dvh;max-height:none;border-radius:0;margin:0}
  .card,.host form.grid{grid-template-columns:1fr}
 }
-.host #lang{position:static}
 #map{height:min(520px,70vh);margin-top:22px;border-radius:8px;background:var(--field);z-index:0;font:inherit}
 #map+.note{margin-top:8px}
 .pin{display:grid;place-items:center;border-radius:50%;background:var(--red);color:#2a0600;border:2px solid #fff;box-shadow:0 2px 5px rgb(4 14 48/.45);font-weight:700;font-size:13px}

@@ -205,7 +205,7 @@ async function hostApi(request, env, path) {
     if (url && !/^https?:\/\/[^\s]+$/.test(url)) refuse(400, 'invalid');
     if (!Array.isArray(b.days) || !b.days.length || !b.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) refuse(400, 'invalid');
     const note = text(b.note, 120, false);
-    const data = { name: text(b.name, 80, true), en: note, de: note, address: text(b.address, 160, true), phone: text(b.phone, 40, false), url, days: b.days, closed: [] };
+    const data = { name: text(b.name, 80, true), de: note, address: text(b.address, 160, true), phone: text(b.phone, 40, false), url, days: b.days, closed: [] };
     await db('INSERT INTO extra_restaurants (id, data) VALUES ($1, $2)', ['extra-' + crypto.randomUUID(), JSON.stringify(data)]);
   } else refuse(404, 'not_found');
   return json({ ok: true });

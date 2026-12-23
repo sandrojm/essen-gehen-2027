@@ -1,6 +1,6 @@
 # Dinner booking page
 
-A private page where friends sign up for dinner at one of the restaurants in the *Essen gehn! Zürich 2026/27* voucher book. One password opens the friends' view, another opens the host's view.
+A private page where friends sign up for dinner at one of the restaurants in the *Essen gehn! Zürich 2026/27* voucher book. One password opens the friends' view, another opens the host's view. Both are in German.
 
 It runs on Vercel: static files in `public/`, one function in `api/`, and a Supabase Postgres database. The tables are created on the first visit.
 
