@@ -11,7 +11,7 @@ const t = {
     'Aber es müssen ja nicht beide leiden. Es reicht, wenn ich leide. 😭',
     `Darum der Plan: Ihr geht mit ${h} essen, schön der Reihe nach, und ich hüte die Kinder. 🍝 (Eure könnt ihr auch gleich bei mir abgeben, einfach <button type="button" class="inline" id="kids">hier anmelden</button>.)`,
     'Es ist supereinfach: Agenda zücken, Restaurant und Datum aussuchen, den Rest erledige ich. 🥂',
-    'Sandy',
+    'Danke 🙏 &amp; Merry X-Mas<br>Sandy',
   ],
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
   emojis: 'Emoji einfügen', veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', used: 'Schon besucht', mine: 'Dein Date',
