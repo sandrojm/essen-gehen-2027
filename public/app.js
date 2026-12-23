@@ -5,7 +5,7 @@ const t = {
   title: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
   intro: (h) => `${h ? h + ' hat' : 'Wir haben'} ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.`,
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
-  pick: 'Datum wählen', open: 'noch nicht bestätigt', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
+  pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
   pending: 'Wartet auf Bestätigung', confirmed: 'Bestätigt', cancel: 'Absagen', cancelSure: 'Ja, absagen', add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
   weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
@@ -59,7 +59,7 @@ function draw() {
     return `<li><div><strong>${esc(name(b.restaurant_id))}</strong>${esc(long(b.date))}<br><span class="note">${esc(s[b.status])}</span></div><div class="acts"><button class="plain" data-ics="${esc(b.token)}">${s.add}</button><button class="plain" data-cancel="${esc(b.token)}">${s.cancel}</button></div></li>`;
   }).join('');
   const free = (r) => !r.used && !r.taken;
-  const who = (r) => (r.taken ? `<span class="name">${esc(r.taken.name)}</span><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}${r.taken.status === 'pending' ? `<br><span class="note">${s.open}</span>` : ''}` : `<span class="note">${s.used}</span>`);
+  const who = (r) => (r.taken ? `<span class="name">${esc(r.taken.name)}</span><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}` : `<span class="note">${s.used}</span>`);
   $('list').innerHTML = state.restaurants.map((r) => `<li><span class="num">${r.number}</span><h3>${esc(r.name)}</h3><p class="note">${esc(r.de)}<br>${esc(r.address)}</p>${
     free(r) ? `<button data-pick="${esc(r.id)}" aria-label="${esc(`${s.pick}: ${r.name}`)}"${state.paused ? ' disabled' : ''}>${s.pick}</button>` : `<div class="who">${who(r)}</div>`}</li>`).join('');
   $('far').textContent = s.far;
