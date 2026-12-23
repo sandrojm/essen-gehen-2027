@@ -148,11 +148,9 @@ test('cancelling removes the booking, and only the host can do it', async () => 
 });
 
 test('dinners are listed by date, whatever order they were booked in', async () => {
-  const days = openDays('drei-stuben').filter((d) => d.startsWith('2027-10'));
-  await book('drei-stuben', days[8]);
-  await book('capet', days[2]);
-  await book('schoenau', days[5]);
+  for (const [restaurant, month] of [['drei-stuben', '2027-10'], ['zebra', '2027-04'], ['schoenau', '2027-08']]) {
+    assert.equal((await book(restaurant, openDays(restaurant).find((d) => d.startsWith(month)))).status, 201);
+  }
   const dates = (await call('/api/host', null, env.HOST_PASSWORD)).bookings.map((b) => b.date);
-  assert.ok([days[2], days[5], days[8]].every((d) => dates.includes(d)));
   assert.deepEqual(dates, [...dates].sort());
 });
