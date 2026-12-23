@@ -26,8 +26,8 @@ let password = stored(KEY);
 let state;
 const fmt = (d) => new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d + 'T00:00:00Z'));
 
-// '2027-01-19' becomes '19-01-2027 Di'
-const shortDay = (d) => `${d.split('-').reverse().join('-')} ${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][weekday(d)]}`;
+// '2027-01-23' becomes '23.01 (Samstag)'. Every dinner is in 2027, so the year can go.
+const shortDay = (d) => `${d.slice(8)}.${d.slice(5, 7)} (${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][weekday(d)]})`;
 
 // '079 123 45 67' becomes '41791234567'; '' when it is not a phone number.
 function whatsappNumber(contact) {
@@ -78,7 +78,7 @@ function draw() {
   const find = (id) => state.restaurants.find((r) => r.id === id) || { name: id, phone: '', url: '' };
   const bookings = $('bookings'), map = () => drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${r.taken ? `<span class="name">${esc(r.taken.name)}</span> ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
   if (!manage) {
-    bookings.innerHTML = state.bookings.length ? `<ul class="dates">${state.bookings.map((b) => `<li><span class="when">${esc(shortDay(b.date))}</span><h3>${esc(s.dinner(find(b.restaurant_id).name, b.name))}</h3>${b.message ? `<p>${esc(b.message)}</p>` : ''}</li>`).join('')}</ul>` : `<p>${s.noDates}</p>`;
+    bookings.innerHTML = state.bookings.length ? `<ul class="dates">${state.bookings.map((b) => `<li><span class="when">${esc(shortDay(b.date))}</span><h3>${esc(s.dinner(find(b.restaurant_id).name, b.name))}</h3>${b.message ? `<p>«${esc(b.message)}»</p>` : ''}</li>`).join('')}</ul>` : `<p>${s.noDates}</p>`;
     map();
     return;
   }
