@@ -136,11 +136,12 @@ button.inline{display:inline;min-height:0;padding:0;border-radius:0;background:n
 #joke p{font:24px/1.25 var(--serif);margin:14px 0 28px}
 /* Snow falls behind everything and lets taps through. */
 #snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-/* The code for the book. Printing the page prints only the code. */
+/* The code for the book. Printing the page prints only the code, in the middle of the top left label of an
+   A4 sheet with 2 x 2 labels of 90 x 120 mm (HERMA 8882). Wherever the sheet has its margins and gaps, that
+   middle is within 8 mm of 52.5 mm from the left and 15 mm of 74 mm from the top. The code is 40 x 45 mm. */
 .qr{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}.qr>div{flex:1 1 260px;max-width:34em}.qr img{flex:none;margin:-8px}.qr .acts{margin-top:14px}
-@page{margin:15mm}
 @media print{
  body:has(#qr) :is(header,h2,#status,#gate,section:not(#qr),.qr>div){display:none!important}
- .qr img{width:40mm;height:auto;margin:0}
+ .qr img{position:absolute;left:32.5mm;top:51.5mm;width:40mm;height:auto;margin:0}
 }
 #invite{max-width:560px;margin:16px auto 0}

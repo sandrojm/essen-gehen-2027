@@ -15,7 +15,7 @@ const t = {
     ...(secret ? [`Pssst 🤫 ${h} weiss bis Jesus' Geburtstag noch nichts davon, bitte nichts verraten!`] : []),
     'Danke & Merry X-Mas\nSandy',
   ].join('\n\n'), inviteTitle: 'Einladung zum Kopieren',
-  qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa, das Passwort dazu steht darunter. Gedruckt ist er mit Rand 4 cm breit, zum Ausschneiden und Einkleben.', qrPassword: (pw) => `Passwort: ${pw} ❤️`, qrAlt: 'QR-Code mit Passwort für /isa', print: 'Drucken', qrImage: 'Als Bild laden',
+  qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa, das Passwort dazu steht darunter. Gedruckt landet er mitten auf der Etikette oben links (HERMA 8882, A4, 90 × 120 mm). Drucke in A4 und mit 100 %, nicht «An Seite anpassen».', qrPassword: (pw) => `Passwort: ${pw} ❤️`, qrAlt: 'QR-Code mit Passwort für /isa', print: 'Drucken', qrImage: 'Als Bild laden',
   gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
   pending: 'Tisch noch nicht reserviert', confirmed: 'Tisch reserviert', toDo: (n, open) => `${n === 1 ? 'Eine Buchung' : `${n} Buchungen`}, ${open ? `${open === 1 ? 'ein Tisch ist' : `${open} Tische sind`} noch zu reservieren.` : 'alle Tische sind reserviert.'}`, note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
   unsent: (n) => `${n === 1 ? 'Zu einer Anmeldung' : `Zu ${n} Anmeldungen`} ging noch keine Slack-Nachricht raus. Der Versand wird automatisch wiederholt.`,
