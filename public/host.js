@@ -7,9 +7,9 @@ const t = {
   title: manage ? 'Buchungen verwalten' : 'Essen mit mir!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Anmeldungen' : 'Deine Dates!', dinner: (r, guest) => `${r} mit ${guest}`, noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: 'Karte', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
   restaurants: 'Restaurants', restaurantsNote: 'Markiere ein Restaurant als besucht, wenn du ohne Anmeldung dort warst.', addTitle: 'Restaurant hinzufügen', address: 'Adresse', kitchen: 'Küche', phone: 'Telefon', openOn: 'Abends geöffnet am', add: 'Hinzufügen',
   invite: (h, url, pw) => `Essen mit ${h || 'mir'}? Such dir ein Restaurant und einen Abend aus: ${url}\nPasswort: ${pw}`, inviteTitle: 'Einladung',
-  pending: 'Wartet auf deine Antwort', confirmed: 'Bestätigt', declined: 'Abgesagt', cancelled: 'Vom Gast abgesagt', note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
+  pending: 'Wartet auf deine Antwort', confirmed: 'Bestätigt', note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
   unsent: (n) => `${n === 1 ? 'Zu einer Änderung' : `Zu ${n} Änderungen`} ging noch keine Slack-Nachricht raus. Der Versand wird automatisch wiederholt.`,
-  clash: 'In deinem Kalender steht jetzt', table: 'Tisch reservieren und den Gutschein erwähnen:', confirm: 'Bestätigen', decline: 'Ablehnen', callOff: 'Absagen', erase: 'Löschen', eraseSure: 'Endgültig löschen?', empty: 'Noch keine Anmeldungen. Kopiere die Einladung und schick sie deinen Freunden.', closed: (n) => `Abgelehnt und abgesagt (${n})`,
+  clash: 'In deinem Kalender steht jetzt', table: 'Tisch reservieren und den Gutschein erwähnen:', confirm: 'Bestätigen', callOff: 'Absagen', callOffSure: 'Wirklich absagen?', empty: 'Noch keine Anmeldungen. Kopiere die Einladung und schick sie deinen Freunden.',
   noCalendar: 'Es ist noch kein Kalender verbunden. Abende, an denen zu Hause etwas los ist, können deshalb gebucht werden.', unread: (e) => `Der Kalender konnte nicht gelesen werden: ${e}.`, stale: 'Der letzte gute Stand gilt weiter.', paused: 'Anmeldungen bleiben zu, bis er gelesen werden kann.', waiting: 'Der Kalender wurde noch nicht gelesen. Danach öffnen die Anmeldungen.',
   read: (d) => `Zuletzt gelesen: ${d}.`, privacy: 'Freunde sehen nur, dass diese Abende nicht gehen, nie warum.', readNow: 'Kalender jetzt lesen', evenings: (n) => `${n} Abende durch den Kalender gesperrt`, open: 'Trotzdem öffnen', close: 'Wieder sperren',
   none: 'Noch keine.', remove: 'Entfernen', all: (n) => `Alle ${n} Restaurants`, booked: (d) => `Gebucht für ${d}`, visited: 'Als besucht markieren', free: 'Wieder freigeben', until: 'bis',
@@ -60,16 +60,15 @@ function draw() {
   $('content').hidden = false;
   const find = (id) => state.restaurants.find((r) => r.id === id) || { name: id, phone: '', url: '' };
   const link = (r) => [r.phone && `<a href="tel:${esc(r.phone.replace(/[^+\d]/g, ''))}">${esc(r.phone)}</a>`, /^https?:\/\//.test(r.url) && `<a href="${esc(r.url)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(', ');
-  const active = state.bookings.filter((b) => ['pending', 'confirmed'].includes(b.status)), closed = state.bookings.filter((b) => !active.includes(b));
   const clash = new Map(state.calendar.days.filter((d) => !d.opened).map((d) => [d.date, d.title]));
   const card = (b) => {
-    const r = find(b.restaurant_id), live = active.includes(b);
+    const r = find(b.restaurant_id);
     return `<div class="card"><div><h3>${esc(r.name)}, ${esc(fmt(b.date))}</h3><p>${esc(b.name)}, ${esc(b.contact)}</p>${b.message ? `<p class="note">${esc(s.note(state.host))}</p>` : ''}
-    ${live && clash.has(b.date) && clash.get(b.date) !== dinnerTitle(b.name, r.name) ? `<p class="error">${s.clash}: ${esc(clash.get(b.date))}</p>` : ''}<p class="state ${esc(b.status)}">${esc(s[b.status])}</p>${live ? `<p class="note">${s.table} ${link(r)}</p>` : ''}</div>
-    ${live ? `<div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : ''}<button class="plain" data-booking="${b.id}" data-status="declined">${b.status === 'pending' ? s.decline : s.callOff}</button></div>` : `<button class="plain" data-erase="${b.id}">${s.erase}</button>`}</div>`;
+    ${clash.has(b.date) && clash.get(b.date) !== dinnerTitle(b.name, r.name) ? `<p class="error">${s.clash}: ${esc(clash.get(b.date))}</p>` : ''}<p class="state ${esc(b.status)}">${esc(s[b.status])}</p><p class="note">${s.table} ${link(r)}</p></div>
+    <div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : ''}<button class="plain" data-remove="${b.id}">${s.callOff}</button></div></div>`;
   };
-  const dates = active.map((b) => `<li><span class="when">${esc(fmt(b.date))}</span><h3>${esc(s.dinner(find(b.restaurant_id).name, b.name))}</h3>${b.message ? `<p>${esc(b.message)}</p>` : ''}</li>`);
-  $('bookings').innerHTML = !manage ? (dates.length ? `<ul class="dates">${dates.join('')}</ul>` : `<p>${s.noDates}</p>`) : (state.unsent ? `<p class="alert">${esc(s.unsent(state.unsent))}</p>` : '') + (active.map(card).join('') || `<p>${s.empty}</p>`) + (closed.length ? `<details><summary>${s.closed(closed.length)}</summary>${closed.map(card).join('')}</details>` : '');
+  const dates = state.bookings.map((b) => `<li><span class="when">${esc(fmt(b.date))}</span><h3>${esc(s.dinner(find(b.restaurant_id).name, b.name))}</h3>${b.message ? `<p>${esc(b.message)}</p>` : ''}</li>`);
+  $('bookings').innerHTML = !manage ? (dates.length ? `<ul class="dates">${dates.join('')}</ul>` : `<p>${s.noDates}</p>`) : (state.unsent ? `<p class="alert">${esc(s.unsent(state.unsent))}</p>` : '') + (state.bookings.map(card).join('') || `<p>${s.empty}</p>`);
 
   drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${r.taken ? `<span class="name">${esc(r.taken.name)}</span> ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
   if (!manage) return;
@@ -84,10 +83,10 @@ function draw() {
 
 $('content').onclick = async (e) => {
   const b = e.target.closest('button'); if (!b || b.form) return;
-  if (b.dataset.erase && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t.eraseSure; return; }
+  if (b.dataset.remove && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t.callOffSure; return; }
   const d = b.dataset, openLists = [...document.querySelectorAll('#content details')].map((x) => x.open); b.disabled = true;
   if (d.booking) await act('/booking', { id: Number(d.booking), status: d.status });
-  if (d.erase) await act('/delete', { id: Number(d.erase) });
+  if (d.remove) await act('/delete', { id: Number(d.remove) });
   if ('read' in d) await act('/calendar', {});
   if (d.open) await act('/open', { date: d.open, open: Boolean(d.to) });
   if (d.unblock) await act('/unblock', { id: Number(d.unblock) });

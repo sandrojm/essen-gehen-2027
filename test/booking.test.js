@@ -84,7 +84,7 @@ test('the host confirms, declines, blocks dates, marks used and adds a restauran
   await book('helvetia', day);
   const id = (await host('')).bookings.find((b) => b.restaurant_id === 'helvetia').id;
   assert.equal((await host('/booking', { id, status: 'confirmed' })).status, 200);
-  assert.equal((await host('/booking', { id, status: 'declined' })).status, 200);
+  assert.equal((await host('/delete', { id })).status, 200);
   assert.equal((await host('/booking', { id, status: 'confirmed' })).status, 409);
   await host('/block', { first: day, last: day });
   assert.equal((await book('helvetia', day)).error, 'date_taken');
@@ -118,15 +118,17 @@ test('calendar evenings are closed until the host opens them, and a failed read 
   delete env.CALENDAR_URL;
 });
 
-test('the host can delete a closed booking, but not a live one', async () => {
-  const { status, token } = await book('anoah', openDays('anoah').at(-1));
+test('cancelling removes the booking, whoever does it', async () => {
+  const day = openDays('anoah').at(-1);
+  const rows = () => env.db(`SELECT id FROM bookings WHERE restaurant_id = 'anoah'`);
+  const { status, token } = await book('anoah', day);
   assert.equal(status, 201);
-  const find = async () => (await call('/api/host', null, env.HOST_PASSWORD)).bookings.find((b) => b.restaurant_id === 'anoah');
-  const { id } = await find();
-  assert.equal((await call('/api/host/delete', { id }, env.HOST_PASSWORD)).error, 'already_changed');
-  assert.equal((await call('/api/host/delete', { id })).status, 401);
   await call('/api/cancel', { token });
+  assert.deepEqual(await rows(), []);
+  const again = await book('anoah', day);
+  const [{ id }] = await rows();
+  assert.equal((await call('/api/host/delete', { id })).status, 401);
   assert.equal((await call('/api/host/delete', { id }, env.HOST_PASSWORD)).status, 200);
-  assert.equal(await find(), undefined);
-  assert.deepEqual((await call('/api/state', { tokens: [token] })).mine, []);
+  assert.deepEqual(await rows(), []);
+  assert.deepEqual((await call('/api/state', { tokens: [again.token] })).mine, []);
 });

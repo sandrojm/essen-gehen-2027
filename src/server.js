@@ -124,6 +124,7 @@ async function tellManager(request, env) {
       if (!mine.length) return;
       try {
         await (env.notify || sendToSlack)(env, notice(b, restaurants.find((r) => r.id === b.restaurant_id), `${site}/host#verwalten`));
+        if (told === 'cancelled') await db('DELETE FROM bookings WHERE id = $1', [b.id]);
       } catch (e) {
         console.error('notify', e.message);
         await db('UPDATE bookings SET told = $1 WHERE id = $2 AND told = $3', [b.told, b.id, told]);
@@ -170,7 +171,7 @@ async function guestApi(request, env, path) {
     const mine = (Array.isArray(tokens) ? tokens : []).filter((t) => typeof t === 'string').slice(0, 20);
     const { hostOnly, ...state } = await load(env);
     const bookings = mine.length ? await db(
-      'SELECT token, restaurant_id, date, status FROM bookings WHERE token = ANY($1::text[]) ORDER BY date', [mine]) : [];
+      `SELECT token, restaurant_id, date, status FROM bookings WHERE token = ANY($1::text[]) AND status IN ('pending', 'confirmed') ORDER BY date`, [mine]) : [];
     return json({ ...state, host: env.HOST_NAME || '', mine: bookings });
   }
   if (path === '/api/bookings' && request.method === 'POST') {
@@ -196,8 +197,12 @@ async function guestApi(request, env, path) {
   }
   if (path === '/api/cancel' && request.method === 'POST') {
     const { token } = await body(request);
-    const changed = await db(`UPDATE bookings SET status = 'cancelled' WHERE token = $1 AND status IN ('pending', 'confirmed') RETURNING id`,
-      [text(token, 60, true)]);
+    const args = [text(token, 60, true)], live = `token = $1 AND status IN ('pending', 'confirmed')`;
+    // Cancelling removes the booking. One the manager knows about stays, unseen, until they are told.
+    const changed = [
+      ...(env.SLACK_WEBHOOK_URL ? await db(`UPDATE bookings SET status = 'cancelled' WHERE ${live} AND told = 'new' RETURNING id`, args) : []),
+      ...await db(`DELETE FROM bookings WHERE ${live} RETURNING id`, args),
+    ];
     if (!changed.length) refuse(404, 'not_found');
     await tellManager(request, env);
     return json({ ok: true });
@@ -210,19 +215,18 @@ async function hostApi(request, env, path) {
   const { db } = env;
   if (path === '/api/host' && request.method === 'GET') {
     const { hostOnly, ...state } = await load(env);
-    const bookings = await db('SELECT id, restaurant_id, date, name, contact, message, status, created_at FROM bookings ORDER BY date, id');
+    const bookings = await db(`SELECT id, restaurant_id, date, name, contact, message, status, created_at FROM bookings WHERE status IN ('pending', 'confirmed') ORDER BY date, id`);
     const [{ n: unsent }] = await db(`SELECT COUNT(*)::int AS n FROM bookings WHERE ${UNTOLD}`);
     return json({ ...state, ...hostOnly, bookings, unsent: env.SLACK_WEBHOOK_URL ? unsent : 0, host: env.HOST_NAME || '', friendsPassword: env.FRIENDS_PASSWORD });
   }
   if (request.method !== 'POST') refuse(404, 'not_found');
   const b = await body(request);
   if (path === '/api/host/booking') {
-    // A declined or cancelled booking stays closed: someone else may hold its place by now.
-    const from = { confirmed: ['pending'], declined: ['pending', 'confirmed'] }[b.status] || refuse(400, 'invalid');
-    const changed = await db(`UPDATE bookings SET status = $1, told = 'new' WHERE id = $2 AND status = ANY($3::text[]) RETURNING id`, [b.status, id(b.id), from]);
+    if (b.status !== 'confirmed') refuse(400, 'invalid');
+    const changed = await db(`UPDATE bookings SET status = 'confirmed', told = 'new' WHERE id = $1 AND status = 'pending' RETURNING id`, [id(b.id)]);
     if (!changed.length) refuse(409, 'already_changed');
   } else if (path === '/api/host/delete') {
-    const gone = await db(`DELETE FROM bookings WHERE id = $1 AND status IN ('declined', 'cancelled') RETURNING id`, [id(b.id)]);
+    const gone = await db(`DELETE FROM bookings WHERE id = $1 AND status IN ('pending', 'confirmed') RETURNING id`, [id(b.id)]);
     if (!gone.length) refuse(409, 'already_changed');
   } else if (path === '/api/host/block') {
     if (!isDate(b.first) || !isDate(b.last) || b.last < b.first) refuse(400, 'invalid');
@@ -255,6 +259,7 @@ export async function handle(request, env) {
     if (path === '/api/daily') { // called once a day by Vercel: keeps a free database awake and the calendar fresh, repeats failed notifications
       await currentCalendar(env);
       await tellManager(request, env);
+      await env.db(`DELETE FROM bookings WHERE status = 'declined' OR (status = 'cancelled' AND told IS DISTINCT FROM 'new')`);
       return json({ ok: true });
     }
     return await (path === '/api/host' || path.startsWith('/api/host/') ? hostApi : guestApi)(request, env, path);
