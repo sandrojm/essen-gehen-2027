@@ -19,7 +19,7 @@ test('the manager hears of each sign-up and cancellation once, also after a fail
   const a = await book('zebra', '2027-06-10', 'ana@example.com');
   assert.equal(a.status, 201);
   assert.ok(sent[0].startsWith('*Neue Anmeldung: Zebra, Donnerstag, 10. Juni 2027*\nGast: Ana &lt;!channel&gt;, ana@example.com\n'));
-  assert.ok(sent[0].includes('https://x/host') && !sent[0].includes('Geheimer Gruss'));
+  assert.ok(sent[0].includes('https://x/host#verwalten|') && !sent[0].includes('Geheimer Gruss'));
 
   const link = new URL(sent[0].match(/<(https:\/\/calendar\.google\.com[^|]+)\|In den Kalender>/)[1]);
   assert.equal(link.searchParams.get('text'), 'Essen mit Ana <!channel>, Zebra');

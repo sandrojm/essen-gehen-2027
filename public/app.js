@@ -135,7 +135,7 @@ $('gateForm').onsubmit = async (e) => {
   e.preventDefault(); code = $('code').value.trim(); $('codeButton').disabled = true;
   try {
     const { role } = await api('enter', {});
-    if (role === 'host') { store.set('hostPassword', code); location.href = '/host'; return; }
+    if (role === 'host') { store.set('hostPassword', code); location.href = '/host' + location.hash; return; }
     store.set('code', code); await refresh();
   } catch (err) { problem = err.message; draw(); }
   $('codeButton').disabled = false;

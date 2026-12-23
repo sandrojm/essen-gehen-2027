@@ -123,7 +123,7 @@ async function tellManager(request, env) {
       const mine = await db(`UPDATE bookings SET told = $1 WHERE id = $2 AND status = $3 AND ${UNTOLD} RETURNING id`, [told, b.id, b.status]);
       if (!mine.length) return;
       try {
-        await (env.notify || sendToSlack)(env, notice(b, restaurants.find((r) => r.id === b.restaurant_id), `${site}/host`));
+        await (env.notify || sendToSlack)(env, notice(b, restaurants.find((r) => r.id === b.restaurant_id), `${site}/host#verwalten`));
       } catch (e) {
         console.error('notify', e.message);
         await db('UPDATE bookings SET told = $1 WHERE id = $2 AND told = $3', [b.told, b.id, told]);
