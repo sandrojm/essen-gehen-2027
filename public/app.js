@@ -3,22 +3,22 @@ import { FIRST_DAY, LAST_DAY, addDays, weekday, whyNot } from './dates.js';
 
 const t = {
   title: (h) => h ? `Essen gehen mit ${h}!` : 'Essen in Zürich', entry: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
-  hello: 'Ein Buch voller Restaurants: Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.',
+  hello: '18 Restaurants, 18 Abende: Such dir ein Restaurant aus, wähle einen Abend, und schon habt ihr ein Date.',
   // Shown once the password is in. `h` and `kids` are already escaped.
   letter: (h, kids) => [
     'Liebe Familie, liebe Freunde',
-    `${h} bekommt von mir zu Weihnachten das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a>: 18&nbsp;Restaurants, 18&nbsp;Gutscheine.&nbsp;🎁 Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben ${kids || 'unsere Kinder'} ein fettes Veto eingelegt.`,
-    'Aber es müssen ja nicht beide leiden. Es reicht, wenn ich leide.&nbsp;😭',
+    `${h} bekommt von mir zu Weihnachten das Kostbarste, was es gibt: Zeit mit ihren Liebsten.&nbsp;🎁 Genauer gesagt 18&nbsp;Abende in 18&nbsp;Restaurants.`,
+    `Warum nicht mit mir? Da haben ${kids || 'unsere Kinder'} ein fettes Veto eingelegt. Aber es müssen ja nicht beide zu Hause leiden. Es reicht, wenn ich leide.&nbsp;😭`,
     `Darum der Plan: Du gehst mit ${h} entspannt essen, und ich hüte die Kinder.&nbsp;🍝 (Deine kannst du auch gleich bei mir abgeben, einfach <button type="button" class="inline" id="kids">hier anmelden</button>.)`,
-    'Du bist also ganz unfreiwillig auch Teil des Geschenks (wenn du magst ;)).',
-    'Es ist supereinfach: Am besten gleich die Agenda zücken, Restaurant und Datum aussuchen, den Rest erledige ich.&nbsp;🥂',
+    'Du bist also ganz unfreiwillig auch Teil des Geschenks (wenn du magst&nbsp;😉).',
+    'Es ist supereinfach: Am besten gleich die Agenda zücken, Restaurant und Datum aussuchen, den Rest erledige und übernehme ich.&nbsp;🥂',
     'Danke &amp; Merry X-Mas<br>Sandy',
   ],
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
   emojis: 'Emoji einfügen', veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', used: 'Schon besucht', mine: 'Dein Date',
   add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
-  weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
+  weekend: 'Am Freitag und Samstag sind die Tische manchmal knapp. Vielleicht braucht es einen zweiten Anlauf.',
   chosen: 'Dein Abend', none: 'Wähle einen Tag im Kalender', name: 'Dein Name', contact: 'Deine Handynummer', message: (h) => h ? `Eine persönliche Nachricht an ${h}` : 'Eine persönliche Nachricht', messageHint: 'Festtagsgrüsse, ein Wunsch, eine Erinnerung', optional: '(freiwillig)', send: 'Sandy, hol den Tisch! 🐕', sending: 'Sandy rennt los 🐕💨',
   sent: 'Super, vielen Dank für deine Buchung!',
   sentText: (h) => `Das fleissige Helferlein Sandy hat schon den Bleistift gespitzt und hängt sich gleich ans Telefon. Sandy kümmert sich um die Reservation und meldet sich bei dir per WhatsApp, ob es geklappt hat. ${h ? `Du und ${h} müsst` : 'Ihr müsst'} nur noch Hunger mitbringen.`,
