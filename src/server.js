@@ -207,7 +207,7 @@ const LIVE = `status IN ('pending', 'confirmed') ORDER BY date, id`;
 async function hostApi(request, env) {
   await requireRole(request, env, 'host');
   const { hostOnly, ...state } = await load(env);
-  return json({ ...state, bookings: await env.db(`SELECT id, restaurant_id, date, name, message FROM bookings WHERE ${LIVE}`) });
+  return json({ ...state, host: env.HOST_NAME || '', bookings: await env.db(`SELECT id, restaurant_id, date, name, message FROM bookings WHERE ${LIVE}`) });
 }
 
 async function manageApi(request, env, path) {

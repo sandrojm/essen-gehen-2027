@@ -5,7 +5,7 @@ import { calendarLink, dinnerTitle } from './dates.js';
 const manage = document.body.dataset.page === 'manage';
 if (!manage && location.hash === '#verwalten') location.replace('/manage'); // links in older Slack messages
 const t = {
-  title: manage ? 'Buchungen verwalten' : 'Essen mit den Liebsten!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Buchungen' : 'Deine Dates!', sleeps: (n) => n === 0 ? 'Heute Abend!' : n === 1 ? 'Morgen Abend!' : `Noch ${n} Mal schlafen`, noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: manage ? 'Karte' : 'Restaurants', hello: 'Ganz entspannt essen, ohne Essensschlacht und ohne dass dich jemand anschreit. Ich schaue auf die Kids, und du machst dir einen schönen Abend mit deinen Liebsten.\u00a0❤️', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
+  title: manage ? 'Buchungen verwalten' : 'Essen mit den Liebsten!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Buchungen' : 'Deine Dates!', sleeps: (n) => n === 0 ? 'Heute Abend!' : n === 1 ? 'Morgen Abend!' : `Noch ${n} Mal schlafen`, noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: manage ? 'Karte' : 'Restaurants', hello: (h) => [`Liebe ${h}`, 'Zu Weihnachten schenke ich dir etwas Unbezahlbares: Entspannung und Zeit mit deinen Liebsten, während ich alles organisiere und auch noch auf den <span class="whole">Chaos-Trupp</span> aufpasse.', 'Alles Liebi und Merry X-Mas&nbsp;❤️<br>Sandy'], far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
   restaurants: 'Restaurants', restaurantsNote: 'Markiere ein Restaurant als besucht, wenn du ohne Anmeldung dort warst.', addTitle: 'Restaurant hinzufügen', address: 'Adresse', kitchen: 'Küche', phone: 'Telefon', openOn: 'Abends geöffnet am', add: 'Hinzufügen',
   // `secret`: until Christmas Day the gift is a surprise.
   invite: (h, url, pw, secret) => [
@@ -112,6 +112,7 @@ function words() {
 function draw() {
   const s = t;
   $('gate').hidden = true; $('content').hidden = false; $(manage ? 'tools' : 'hello').hidden = false;
+  if (!manage) $('hello').innerHTML = s.hello(esc(state.host)).map((p) => `<p>${p}</p>`).join('');
   const find = (id) => state.restaurants.find((r) => r.id === id) || { name: id, phone: '', url: '' };
   const bookings = $('bookings'), map = () => drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${r.taken ? `<span class="name">${esc(r.taken.name)}</span> ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
   if (!manage) {

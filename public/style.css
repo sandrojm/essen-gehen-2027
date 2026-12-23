@@ -149,3 +149,4 @@ button.inline{display:inline;min-height:0;padding:0;border-radius:0;background:n
 .left .top,.left .gate{text-align:left}
 .left .top .letter{margin:20px 0 0;text-wrap:pretty}
 .left .gate{margin-inline:0}
+.whole{white-space:nowrap}
