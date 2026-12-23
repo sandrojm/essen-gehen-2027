@@ -5,7 +5,7 @@ const t = {
   title: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
   intro: (h) => `${h ? h + ' hat' : 'Wir haben'} ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.`,
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
-  pick: 'Datum wählen', open: 'noch nicht bestätigt', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: 'Deine Abendessen',
+  pick: 'Datum wählen', open: 'noch nicht bestätigt', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
   pending: 'Wartet auf Bestätigung', confirmed: 'Bestätigt', declined: 'Abgesagt', cancelled: 'Von dir abgesagt', cancel: 'Absagen', cancelSure: 'Ja, absagen', add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
   weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
@@ -54,7 +54,7 @@ function draw() {
   $('choose').hidden = !state; $('mine').hidden = !state?.mine.length;
   if (!state) return;
   const name = (id) => state.restaurants.find((r) => r.id === id)?.name || '';
-  $('mineTitle').textContent = s.mine;
+  $('mineTitle').textContent = s.mine(host, state.mine.length);
   $('mineList').innerHTML = state.mine.map((b) => {
     const active = b.status === 'pending' || b.status === 'confirmed';
     return `<li><div><strong>${esc(name(b.restaurant_id))}</strong>${esc(long(b.date))}<br><span class="note">${esc(s[b.status])}</span></div>${active ? `<div class="acts"><button class="plain" data-ics="${esc(b.token)}">${s.add}</button><button class="plain" data-cancel="${esc(b.token)}">${s.cancel}</button></div>` : ''}</li>`;
