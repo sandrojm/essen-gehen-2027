@@ -10,6 +10,7 @@ const t = {
     `${h} bekommt von mir zu Weihnachten das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a>: 18&nbsp;Restaurants, 18&nbsp;Gutscheine.&nbsp;🎁 Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben ${kids || 'unsere Kinder'} ein fettes Veto eingelegt.`,
     'Aber es müssen ja nicht beide leiden. Es reicht, wenn ich leide.&nbsp;😭',
     `Darum der Plan: Du gehst mit ${h} entspannt essen, und ich hüte die Kinder.&nbsp;🍝 (Deine kannst du auch gleich bei mir abgeben, einfach <button type="button" class="inline" id="kids">hier anmelden</button>.)`,
+    'Du bist also ganz unfreiwillig auch Teil des Geschenks (wenn du magst ;)).',
     'Es ist supereinfach: Am besten gleich die Agenda zücken, Restaurant und Datum aussuchen, den Rest erledige ich.&nbsp;🥂',
     'Danke &amp; Merry X-Mas<br>Sandy',
   ],
