@@ -5,7 +5,7 @@ const t = {
   title: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
   intro: (h) => `${h ? h + ' hat' : 'Wir haben'} ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.`,
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
-  pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
+  veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
   add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
   weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
@@ -17,6 +17,8 @@ const t = {
   errors: { wrong_code: 'Dieses Passwort stimmt nicht. Versuch es nochmals.', too_many_tries: 'Zu viele falsche Versuche. Bitte warte 15 Minuten.', restaurant_taken: 'Dieses Restaurant wurde gerade vergeben. Bitte wähle ein anderes.', date_taken: 'Dieser Abend wurde gerade vergeben. Bitte wähle einen anderen Tag.', date_unavailable: 'Das Restaurant hat an diesem Abend zu. Bitte wähle einen anderen Tag.', invalid: 'Etwas fehlt oder ist zu lang. Bitte prüfe das Formular.', paused: 'Die Anmeldung ist noch nicht offen. Versuch es später nochmals.', not_configured: 'Diese Seite ist noch nicht eingerichtet.', pickDate: 'Wähle zuerst einen Tag im Kalender.', server: 'Das hat nicht geklappt. Versuch es gleich nochmals.' },
 };
 const $ = (id) => document.getElementById(id);
+// A leaf for restaurants without any meat or fish.
+const leaf = (r) => r.veggie ? `<svg class="leaf" viewBox="0 0 24 24" role="img" aria-label="${t.veggie}"><title>${t.veggie}</title><path class="blade" d="M20.5 3.5C10 3.5 4 8 4 14.5c0 3.3 2.4 5.5 5.5 5.5 7 0 11-6 11-16.5Z"/><path class="vein" d="M3 21.5C6 16 10 12 15 9"/></svg>` : '';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -60,10 +62,10 @@ function draw() {
   }).join('');
   const free = (r) => !r.used && !r.taken;
   const who = (r) => (r.taken ? `<span class="name">${esc(r.taken.name)}</span><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}` : `<span class="note">${s.used}</span>`);
-  $('list').innerHTML = state.restaurants.map((r) => `<li><span class="num">${r.number}</span><h3>${esc(r.name)}</h3><p class="note"><span class="kitchen">${esc(r.short || r.de)}</span>${esc(r.address)}</p>${
+  $('list').innerHTML = state.restaurants.map((r) => `<li><span class="num">${r.number}</span><h3>${esc(r.name)}${leaf(r)}</h3><p class="note"><span class="kitchen">${esc(r.short || r.de)}</span>${esc(r.address)}</p>${
     free(r) ? `<button data-pick="${esc(r.id)}" aria-label="${esc(`${s.pick}: ${r.name}`)}"${state.paused ? ' disabled' : ''}>${s.pick}</button>` : `<div class="who">${who(r)}</div>`}</li>`).join('');
   $('far').textContent = s.far;
-  drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${free(r) ? (state.paused ? '' : `<button data-pick="${esc(r.id)}">${s.pick}</button>`) : who(r)}`);
+  drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}${leaf(r)}</h3>${esc(r.address)}<br>${free(r) ? (state.paused ? '' : `<button data-pick="${esc(r.id)}">${s.pick}</button>`) : who(r)}`);
 }
 
 function open(id) {
@@ -72,7 +74,7 @@ function open(id) {
   for (let d = state.today; d <= LAST_DAY; d = addDays(d, 1)) if (!whyNot(d, r, state)) { first = d; break; }
   current = { r, date: '', month: (first || (state.today > FIRST_DAY ? state.today : FIRST_DAY)).slice(0, 7) };
   const s = t, url = /^https?:\/\//.test(r.url) ? r.url : '';
-  $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${esc(r.name)}</h2><p>${esc(r.de)}<br>${esc(r.address)}${url ? `<br><a href="${esc(url)}" target="_blank" rel="noopener">${s.site}</a>` : ''}</p></div><button type="button" class="plain" data-close>${s.close}</button></div>
+  $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${esc(r.name)}${leaf(r)}</h2><p>${esc(r.de)}<br>${esc(r.address)}${url ? `<br><a href="${esc(url)}" target="_blank" rel="noopener">${s.site}</a>` : ''}</p></div><button type="button" class="plain" data-close>${s.close}</button></div>
   <div class="dbody"><div><div class="month"><button type="button" id="prev" aria-label="${s.prev}">&larr;</button><h3 id="month" aria-live="polite"></h3><button type="button" id="next" aria-label="${s.next}">&rarr;</button></div><div class="cal" id="cal"></div><p class="note hint">${s.crossed}</p></div>
   <form id="form"><div><b>${s.chosen}</b><p id="chosen" aria-live="polite"></p><p id="weekend" class="note" hidden>${s.weekend}</p></div>
   <div><label for="name">${s.name}</label><input id="name" autocomplete="name" maxlength="80" aria-describedby="seen" required><p class="note" id="seen">${s.seen}</p></div>

@@ -1,6 +1,7 @@
 // Collected on 23 December 2026 from the printed book's list, the restaurants' own sites and public listings.
 // de: the kitchen in a few words. short: the same for the list, where it must fit on one line (about 30 characters).
 // days: weekdays with dinner (0 = Sunday). months: overrides of days for a month (1-12).
+// veggie: the whole kitchen is vegetarian or vegan, without any meat or fish. Gets a leaf in the list.
 // at: position, from the federal address search (geo.admin.ch). far: left out of the map's first view.
 // closed: [from, to] holiday closures, both inclusive.
 const tueSat = [2, 3, 4, 5, 6], wedSat = [3, 4, 5, 6], monSat = [1, 2, 3, 4, 5, 6];
@@ -8,7 +9,7 @@ const tueSat = [2, 3, 4, 5, 6], wedSat = [3, 4, 5, 6], monSat = [1, 2, 3, 4, 5, 
 export const RESTAURANTS = [
   { id: 'accademia-del-gusto', name: 'Accademia del Gusto', de: 'Süditalienisch, hausgemachte Pasta, Holzkohlegrill', short: 'Süditalienisch, Holzkohlegrill', address: 'Rotwandstrasse 48, 8004 Zürich', at: [47.37533, 8.52869], phone: '+41 44 241 42 02', url: 'https://www.accademiadelgusto.ch', days: monSat, closed: [['2026-12-23', '2027-01-04']] },
   { id: 'ameo', name: 'Ameo', de: 'Regionales Überraschungsmenü in vier bis sechs Gängen', short: 'Regional, vier bis sechs Gänge', address: 'Zentralstrasse 36, 8003 Zürich', at: [47.3717, 8.51985], phone: '+41 44 620 01 80', url: 'https://www.ameo-restaurant.ch/', days: tueSat, closed: [['2026-12-20', '2027-01-06']] },
-  { id: 'anoah', name: 'Anoah', de: 'Pflanzliches Fine Dining', address: 'Rigiplatz 1, 8006 Zürich', at: [47.38488, 8.54862], phone: '+41 44 865 88 88', url: 'https://anoah.ch/', days: wedSat, closed: [['2026-12-23', '2026-12-26']] },
+  { id: 'anoah', name: 'Anoah', de: 'Pflanzliches Fine Dining', veggie: true, address: 'Rigiplatz 1, 8006 Zürich', at: [47.38488, 8.54862], phone: '+41 44 865 88 88', url: 'https://anoah.ch/', days: wedSat, closed: [['2026-12-23', '2026-12-26']] },
   { id: 'capet', name: 'Capet', de: 'Neo-Bistro mit kleiner, wechselnder Karte', short: 'Neo-Bistro, kleine Karte', address: 'Bertastrasse 36, 8003 Zürich', at: [47.3741, 8.51356], phone: '+41 44 920 60 60', url: 'https://www.capetrestaurant.ch/', days: tueSat, closed: [['2026-12-20', '2026-12-28']] },
   { id: 'drei-stuben', name: 'Drei Stuben', de: 'Saisonale Schweizer Klassiker und Cordon bleu', short: 'Saisonale Schweizer Klassiker', address: 'Beckenhofstrasse 5, 8006 Zürich', at: [47.38326, 8.54159], phone: '+41 44 350 33 00', url: 'https://www.drei-stuben.ch/', days: tueSat, closed: [['2026-12-23', '2027-01-04']] },
   { id: 'enoteca-riviera', name: 'Enoteca Riviera', de: 'Italienisch, hausgemachte Pasta und Ossobuco', short: 'Italienisch, frische Pasta', address: 'Dufourstrasse 161, 8008 Zürich', at: [47.35499, 8.5551], phone: '+41 44 422 04 26', url: 'https://enoteca-riviera.ch', days: tueSat, closed: [] },
@@ -18,7 +19,7 @@ export const RESTAURANTS = [
   { id: 'hermanseck', name: 'Hermanseck', de: 'Mediterran, regional und schweizerisch', short: 'Mediterran und regional', address: 'Birmensdorferstrasse 58, 8004 Zürich', at: [47.37168, 8.52489], phone: '+41 44 241 28 20', url: 'https://hermanseck.ch', days: monSat, closed: [] },
   // Its listed website currently redirects to an unrelated page, so it is not linked.
   { id: 'la-santa-sete', name: 'La Santa Sete', de: 'Schweizerisch und mediterran', address: 'Zollstrasse 111, 8005 Zürich', at: [47.38126, 8.53085], phone: '+41 44 440 15 44', url: '', days: tueSat, closed: [] },
-  { id: 'marktkueche', name: 'Marktküche', de: 'Gehobene vegetarische und vegane Küche', short: 'Gehoben vegetarisch, vegan', address: 'Feldstrasse 98, 8004 Zürich', at: [47.37874, 8.52341], phone: '+41 44 211 22 11', url: 'https://www.marktkueche.ch/', days: wedSat, closed: [['2026-12-21', '2027-01-03']] },
+  { id: 'marktkueche', name: 'Marktküche', de: 'Gehobene vegane Küche', veggie: true, address: 'Feldstrasse 98, 8004 Zürich', at: [47.37874, 8.52341], phone: '+41 44 211 22 11', url: 'https://www.marktkueche.ch/', days: wedSat, closed: [['2026-12-21', '2027-01-03']] },
   { id: 'remy', name: 'Rémy', de: 'Modern europäisch, saisonal', address: 'Kalkbreitestrasse 33, 8003 Zürich', at: [47.37341, 8.51967], phone: '+41 44 300 33 33', url: 'https://www.remy.restaurant/', days: wedSat, closed: [['2026-12-21', '2027-01-05']] },
   { id: 'schoenau', name: 'Schönau', de: 'Mediterrane Gerichte zum Teilen, mit Bar', short: 'Mediterran zum Teilen, Bar', address: 'Hohlstrasse 78, 8004 Zürich', at: [47.37838, 8.52434], phone: '+41 44 242 66 00', url: 'https://www.schoenaubar.ch', days: tueSat, closed: [['2026-12-24', '2027-01-04']] },
   { id: 'weisses-roessli', name: 'Weisses Rössli', de: 'Saisonale Küche, zwei bis fünf Gänge', short: 'Saisonal, zwei bis fünf Gänge', address: 'Bederstrasse 96, 8002 Zürich', at: [47.36188, 8.52612], phone: '+41 44 212 63 00', url: 'https://www.weisses-roessli.ch', days: tueSat, closed: [['2026-12-24', '2027-01-07']] },
