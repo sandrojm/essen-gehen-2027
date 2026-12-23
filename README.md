@@ -33,6 +33,7 @@ Set these in the Vercel project under **Settings, Environment Variables**, then 
 | `HOST_PASSWORD` | Opens `/isa` |
 | `MANAGE_PASSWORD` | Opens `/manage`. All three passwords must differ |
 | `HOST_NAME` | First name shown on the page |
+| `KIDS_NAMES` | Optional: the children's names for the letter on `/friends`, such as `Anna & Ben`. Sent only after the password |
 | `POSTGRES_URL` | Added by Vercel when you connect a Supabase project under **Storage** |
 | `SLACK_WEBHOOK_URL` | Optional. A Slack incoming webhook that gets a message for each sign-up. Anyone with this address can post to the channel |
 | `CALENDAR_URL` | Optional. Google Calendar's "Secret address in iCal format" |

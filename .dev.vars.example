@@ -5,6 +5,7 @@ HOST_PASSWORD=""
 MANAGE_PASSWORD=""
 # First name of the person the friends have dinner with.
 HOST_NAME=""
+KIDS_NAMES=""
 # Optional: a calendar whose busy evenings cannot be booked. In Google Calendar: Settings, the calendar,
 # "Integrate calendar", "Secret address in iCal format". Anyone with this address can read the calendar.
 CALENDAR_URL=""

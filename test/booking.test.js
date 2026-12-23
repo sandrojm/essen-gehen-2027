@@ -41,6 +41,11 @@ test('each password opens its own view, and guessing is slowed down', async () =
   assert.equal((await call('/api/enter', {}, env.HOST_PASSWORD)).role, 'host');
   assert.equal((await call('/api/state', {}, env.HOST_PASSWORD)).status, 401);
   assert.equal((await call('/api/state', {}, 'nope')).status, 401);
+  env.KIDS_NAMES = 'Anna & Ben';
+  assert.ok(!JSON.stringify(await call('/api/state', {}, 'nope')).includes('Anna'));
+  assert.equal((await call('/api/state', {})).kids, 'Anna & Ben');
+  delete env.KIDS_NAMES;
+  assert.equal((await call('/api/state', {})).kids, '');
   assert.equal((await call('/api/host', null, env.FRIENDS_PASSWORD)).status, 401);
   assert.equal((await handle(new Request('http://x/api/host', { headers: { authorization: 'Bearer ' } }), { db: env.db })).status, 503);
   assert.equal((await call('/api/enter', {}, env.MANAGE_PASSWORD)).role, 'manager');

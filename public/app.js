@@ -4,9 +4,9 @@ import { FIRST_DAY, LAST_DAY, addDays, weekday, whyNot } from './dates.js';
 const t = {
   title: (h) => h ? `Essen mit ${h}!` : 'Essen in Zürich', entry: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
   hello: 'Wir haben ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.',
-  // Shown once the password is in. `h` is already escaped.
-  letter: (h) => [
-    `Ich habe ${h} das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a> geschenkt: 18&nbsp;Restaurants, 18&nbsp;Gutscheine. 🎁 Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben unsere Kinder ihr Veto eingelegt.`,
+  // Shown once the password is in. `h` and `kids` are already escaped.
+  letter: (h, kids) => [
+    `Ich habe ${h} das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a> geschenkt: 18&nbsp;Restaurants, 18&nbsp;Gutscheine. 🎁 Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben ${kids || 'unsere Kinder'} krass was dagegen.`,
     'Aber es müssen ja nicht beide leiden. Es reicht, wenn ich leide. 😭',
     `Darum der Plan: Du gehst mit ${h} essen 🍝, ich hüte die Kinder. (Deine Kinder kannst du auch gleich bei mir abgeben, einfach <button type="button" class="inline" id="kids">hier anmelden</button>.)`,
     'Das Kostbarste, was man schenken kann, ist Zeit. Also such dir ein Restaurant und einen Abend aus, und habt es richtig lustig! 🥂',
@@ -58,7 +58,7 @@ function draw() {
   const s = t, host = state?.host;
   document.title = s.title(host);
   $('title').textContent = s.title(host);
-  $('intro').className = host ? 'letter' : ''; $('intro').innerHTML = host ? s.letter(esc(host)).map((p) => `<p>${p}</p>`).join('') : `<p>${s.hello}</p>`;
+  $('intro').className = host ? 'letter' : ''; $('intro').innerHTML = host ? s.letter(esc(host), esc(state.kids)).map((p) => `<p>${p}</p>`).join('') : `<p>${s.hello}</p>`;
   $('status').textContent = problem ? s.errors[problem] || s.errors.server : state?.paused ? s.errors.paused : '';
   $('status').className = problem || state?.paused ? 'error' : '';
   $('gate').hidden = Boolean(state) || Boolean(problem && !['wrong_code', 'too_many_tries'].includes(problem));

@@ -176,7 +176,7 @@ async function guestApi(request, env, path) {
     const { hostOnly, ...state } = await load(env);
     const bookings = mine.length ? await db(
       `SELECT token, restaurant_id, date, status FROM bookings WHERE token = ANY($1::text[]) AND status IN ('pending', 'confirmed') ORDER BY date`, [mine]) : [];
-    return json({ ...state, host: env.HOST_NAME || '', mine: bookings });
+    return json({ ...state, host: env.HOST_NAME || '', kids: env.KIDS_NAMES || '', mine: bookings });
   }
   if (path === '/api/bookings' && request.method === 'POST') {
     const b = await body(request);
