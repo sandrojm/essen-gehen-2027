@@ -2,7 +2,7 @@ import { drawMap } from './map.js';
 import { FIRST_DAY, LAST_DAY, addDays, weekday, whyNot } from './dates.js';
 
 const t = {
-  title: (h) => h ? `Essen mit ${h}!` : 'Essen in Zürich', entry: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
+  title: (h) => h ? `Essen gehen mit ${h}!` : 'Essen in Zürich', entry: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
   hello: 'Wir haben ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.',
   // Shown once the password is in. `h` and `kids` are already escaped.
   letter: (h, kids) => [
