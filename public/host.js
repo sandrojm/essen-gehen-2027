@@ -10,8 +10,8 @@ const t = {
   // `secret`: until Christmas Day the gift is a surprise.
   invite: (h, url, pw, secret) => [
     'Liebe Familie, liebe Freunde 🎄',
-    `Ich schenke ${h} zu Weihnachten ein Restaurant-Büchlein, und ihr seid Teil davon: Sucht euch ein Restaurant und einen Abend aus und geht mit ${h} fein essen. Ich hüte die Kinder und übernehme die Rechnung. 🍝`,
-    `Hier könnt ihr buchen${secret ? ', am besten gleich heute' : ''}:\n${url}\nPasswort: ${pw}`,
+    `Ich schenke ${h} zu Weihnachten ein Restaurant-Büchlein, und wenn ihr wollt, seid ihr Teil davon: Sucht euch ein Restaurant und einen Abend aus und geht mit ${h} fein essen. Papa Sandy übernimmt die Zeche. 🍝`,
+    `Hier könnt ihr ganz einfach Restaurant und Datum buchen:\n${url}\nPasswort: ${pw}`,
     ...(secret ? [`Pssst 🤫 ${h} weiss bis zum 25.12. noch nichts davon, bitte nichts verraten!`] : []),
     'Danke & Merry X-Mas\nSandy',
   ].join('\n\n'), inviteTitle: 'Einladung zum Kopieren',
