@@ -9,7 +9,7 @@ const t = {
   add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
   weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
-  chosen: 'Dein Abend', none: 'Wähle einen Tag im Kalender', name: 'Dein Name', contact: 'Deine Handynummer', contactWhy: 'Für die Bestätigung per WhatsApp. Andere Gäste sehen sie nicht.', message: (h) => h ? `Eine persönliche Nachricht an ${h}` : 'Eine persönliche Nachricht', messageHint: 'Festtagsgrüsse, ein Wunsch, eine Erinnerung', messageSeen: 'Andere Gäste sehen das nicht.', optional: '(freiwillig)', send: 'Abendessen anfragen', sending: 'Wird gesendet',
+  chosen: 'Dein Abend', none: 'Wähle einen Tag im Kalender', name: 'Dein Name', contact: 'Deine Handynummer', contactWhy: 'Für die Bestätigung per WhatsApp. Andere Gäste sehen sie nicht.', message: (h) => h ? `Eine persönliche Nachricht an ${h}` : 'Eine persönliche Nachricht', messageHint: 'Festtagsgrüsse, ein Wunsch, eine Erinnerung', messageSeen: 'Andere Gäste sehen das nicht.', optional: '(freiwillig)', send: 'Sandy, hol den Tisch! 🐕', sending: 'Sandy rennt los 🐕💨',
   sent: 'Super, vielen Dank für deine Buchung!',
   sentText: (h) => `Das fleissige Helferlein Sandy hat schon den Bleistift gespitzt und hängt sich gleich ans Telefon. Sandy kümmert sich um die Reservation und meldet sich bei dir per WhatsApp, ob es geklappt hat. ${h ? `Du und ${h} müsst` : 'Ihr müsst'} nur noch Hunger mitbringen.`,
   signed: 'Sandy, Sekretariat für kulinarische Angelegenheiten',
