@@ -6,7 +6,7 @@ const t = {
   invite: (h, url, pw) => `Essen mit ${h || 'mir'}? Such dir ein Restaurant und einen Abend aus: ${url}\nPasswort: ${pw}`, inviteTitle: 'Einladung',
   pending: 'Wartet auf deine Antwort', confirmed: 'Bestätigt', declined: 'Abgesagt', cancelled: 'Vom Gast abgesagt', note: 'Persönliche Nachricht',
   unsent: (n) => `${n === 1 ? 'Zu einer Änderung' : `Zu ${n} Änderungen`} ging noch keine Slack-Nachricht raus. Der Versand wird automatisch wiederholt.`,
-  clash: 'In deinem Kalender steht jetzt', table: 'Tisch reservieren und den Gutschein erwähnen:', confirm: 'Bestätigen', decline: 'Ablehnen', callOff: 'Absagen', empty: 'Noch keine Anmeldungen. Kopiere die Einladung und schick sie deinen Freunden.', closed: (n) => `Abgelehnt und abgesagt (${n})`,
+  clash: 'In deinem Kalender steht jetzt', table: 'Tisch reservieren und den Gutschein erwähnen:', confirm: 'Bestätigen', decline: 'Ablehnen', callOff: 'Absagen', erase: 'Löschen', eraseSure: 'Endgültig löschen?', empty: 'Noch keine Anmeldungen. Kopiere die Einladung und schick sie deinen Freunden.', closed: (n) => `Abgelehnt und abgesagt (${n})`,
   noCalendar: 'Es ist noch kein Kalender verbunden. Abende, an denen zu Hause etwas los ist, können deshalb gebucht werden.', unread: (e) => `Der Kalender konnte nicht gelesen werden: ${e}.`, stale: 'Der letzte gute Stand gilt weiter.', paused: 'Anmeldungen bleiben zu, bis er gelesen werden kann.', waiting: 'Der Kalender wurde noch nicht gelesen. Danach öffnen die Anmeldungen.',
   read: (d) => `Zuletzt gelesen: ${d}.`, privacy: 'Freunde sehen nur, dass diese Abende nicht gehen, nie warum.', readNow: 'Kalender jetzt lesen', evenings: (n) => `${n} Abende durch den Kalender gesperrt`, open: 'Trotzdem öffnen', close: 'Wieder sperren',
   none: 'Noch keine.', remove: 'Entfernen', all: (n) => `Alle ${n} Restaurants`, booked: (d) => `Gebucht für ${d}`, visited: 'Als besucht markieren', free: 'Wieder freigeben', until: 'bis',
@@ -61,7 +61,7 @@ function draw() {
     const r = find(b.restaurant_id), live = active.includes(b);
     return `<div class="card"><div><h3>${esc(r.name)}, ${esc(fmt(b.date))}</h3><p>${esc(b.name)}, ${esc(b.contact)}</p>${b.message ? `<blockquote><b>${s.note}</b>${esc(b.message)}</blockquote>` : ''}
     ${live && clash.has(b.date) ? `<p class="error">${s.clash}: ${esc(clash.get(b.date))}</p>` : ''}<p class="state ${esc(b.status)}">${esc(s[b.status])}</p>${live ? `<p class="note">${s.table} ${link(r)}</p>` : ''}</div>
-    ${live ? `<div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : ''}<button class="plain" data-booking="${b.id}" data-status="declined">${b.status === 'pending' ? s.decline : s.callOff}</button></div>` : ''}</div>`;
+    ${live ? `<div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : ''}<button class="plain" data-booking="${b.id}" data-status="declined">${b.status === 'pending' ? s.decline : s.callOff}</button></div>` : `<button class="plain" data-erase="${b.id}">${s.erase}</button>`}</div>`;
   };
   $('bookings').innerHTML = (state.unsent ? `<p class="alert">${esc(s.unsent(state.unsent))}</p>` : '') + (active.map(card).join('') || `<p>${s.empty}</p>`) + (closed.length ? `<details><summary>${s.closed(closed.length)}</summary>${closed.map(card).join('')}</details>` : '');
 
@@ -77,8 +77,10 @@ function draw() {
 
 $('content').onclick = async (e) => {
   const b = e.target.closest('button'); if (!b || b.form) return;
+  if (b.dataset.erase && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t.eraseSure; return; }
   const d = b.dataset, openLists = [...document.querySelectorAll('#content details')].map((x) => x.open); b.disabled = true;
   if (d.booking) await act('/booking', { id: Number(d.booking), status: d.status });
+  if (d.erase) await act('/delete', { id: Number(d.erase) });
   if ('read' in d) await act('/calendar', {});
   if (d.open) await act('/open', { date: d.open, open: Boolean(d.to) });
   if (d.unblock) await act('/unblock', { id: Number(d.unblock) });

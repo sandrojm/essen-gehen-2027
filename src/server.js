@@ -221,6 +221,9 @@ async function hostApi(request, env, path) {
     const from = { confirmed: ['pending'], declined: ['pending', 'confirmed'] }[b.status] || refuse(400, 'invalid');
     const changed = await db(`UPDATE bookings SET status = $1, told = 'new' WHERE id = $2 AND status = ANY($3::text[]) RETURNING id`, [b.status, id(b.id), from]);
     if (!changed.length) refuse(409, 'already_changed');
+  } else if (path === '/api/host/delete') {
+    const gone = await db(`DELETE FROM bookings WHERE id = $1 AND status IN ('declined', 'cancelled') RETURNING id`, [id(b.id)]);
+    if (!gone.length) refuse(409, 'already_changed');
   } else if (path === '/api/host/block') {
     if (!isDate(b.first) || !isDate(b.last) || b.last < b.first) refuse(400, 'invalid');
     await db('INSERT INTO blocked (first, last) VALUES ($1, $2)', [b.first, b.last]);

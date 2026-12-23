@@ -117,3 +117,16 @@ test('calendar evenings are closed until the host opens them, and a failed read 
   assert.equal((await book('enoteca-riviera', day)).status, 201);
   delete env.CALENDAR_URL;
 });
+
+test('the host can delete a closed booking, but not a live one', async () => {
+  const { status, token } = await book('anoah', openDays('anoah').at(-1));
+  assert.equal(status, 201);
+  const find = async () => (await call('/api/host', null, env.HOST_PASSWORD)).bookings.find((b) => b.restaurant_id === 'anoah');
+  const { id } = await find();
+  assert.equal((await call('/api/host/delete', { id }, env.HOST_PASSWORD)).error, 'already_changed');
+  assert.equal((await call('/api/host/delete', { id })).status, 401);
+  await call('/api/cancel', { token });
+  assert.equal((await call('/api/host/delete', { id }, env.HOST_PASSWORD)).status, 200);
+  assert.equal(await find(), undefined);
+  assert.deepEqual((await call('/api/state', { tokens: [token] })).mine, []);
+});
