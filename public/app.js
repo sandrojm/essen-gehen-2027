@@ -8,7 +8,7 @@ const t = {
   letter: (h) => [
     `Ich habe ${h} das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a> geschenkt: 18&nbsp;Restaurants, 18&nbsp;Gutscheine. Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben unsere Kinder ihr Veto eingelegt.`,
     'Aber es müssen ja nicht beide leiden. Es reicht, wenn ich leide.',
-    `Darum der Plan: Du gehst mit ${h} essen, ich hüte die Kinder. (Deine kannst du auch gleich vorbeibringen. Spass. Auf gar keinen Fall.)`,
+    `Darum der Plan: Du gehst mit ${h} essen, ich hüte die Kinder. (Deine Kinder kannst du auch gleich bei mir abgeben, einfach <button type="button" class="inline" id="kids">hier anmelden</button>.)`,
     'Das Kostbarste, was man schenken kann, ist Zeit. Also such dir ein Restaurant und einen Abend aus, und habt es richtig lustig!',
     'Sandy',
   ],
@@ -161,6 +161,9 @@ $('mineList').onclick = (e) => {
   const ics = e.target.closest('[data-ics]');
   if (ics) calendarFile(state.mine.find((b) => b.token === ics.dataset.ics));
 };
+// The easter egg in the letter.
+$('intro').onclick = (e) => { if (e.target.closest('#kids')) $('joke').showModal(); };
+$('joke').onclick = (e) => { if (e.target === $('joke') || e.target.closest('button')) $('joke').close(); };
 $('dialog').onclick = (e) => {
   if (e.target.closest('[data-close]')) $('dialog').close();
   if (e.target.closest('#prev')) step(-1);

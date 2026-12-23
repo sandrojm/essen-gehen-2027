@@ -133,3 +133,9 @@ summary{cursor:pointer;min-height:44px;padding-block:10px}
  .card,.host form.grid{grid-template-columns:1fr}
  .card>button{justify-self:start}
 }
+/* The easter egg in the letter. */
+button.inline{display:inline;min-height:0;padding:0;border-radius:0;background:none;font-weight:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+#joke{width:min(560px,100vw - 32px);height:fit-content;margin:auto;border-radius:8px;text-align:center}
+#joke>div{padding:44px 28px 32px}
+#joke h2{font:500 clamp(38px,9vw,60px)/1.05 var(--serif);margin:0}
+#joke p{font:24px/1.25 var(--serif);margin:14px 0 28px}
