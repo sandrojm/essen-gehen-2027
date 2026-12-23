@@ -146,3 +146,13 @@ test('cancelling removes the booking, and only the host can do it', async () => 
   assert.deepEqual(await rows(), []);
   assert.deepEqual((await call('/api/state', { tokens: [token] })).mine, []);
 });
+
+test('dinners are listed by date, whatever order they were booked in', async () => {
+  const days = openDays('drei-stuben').filter((d) => d.startsWith('2027-10'));
+  await book('drei-stuben', days[8]);
+  await book('capet', days[2]);
+  await book('schoenau', days[5]);
+  const dates = (await call('/api/host', null, env.HOST_PASSWORD)).bookings.map((b) => b.date);
+  assert.ok([days[2], days[5], days[8]].every((d) => dates.includes(d)));
+  assert.deepEqual(dates, [...dates].sort());
+});
