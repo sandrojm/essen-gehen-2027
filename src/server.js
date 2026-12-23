@@ -1,6 +1,6 @@
 import { RESTAURANTS } from './restaurants.js';
 import { busyEvenings, fetchCalendar } from './calendar.js';
-import { notice, sendMail } from './mail.js';
+import { notice, sendToSlack } from './notify.js';
 import { FIRST_DAY, LAST_DAY, isDate, todayInZurich, whyNot } from '../public/dates.js';
 
 // One statement, so that two first visitors cannot create the tables at the same moment.
@@ -10,7 +10,7 @@ const SCHEMA = `DO $$ BEGIN
     id SERIAL PRIMARY KEY, token TEXT NOT NULL UNIQUE, restaurant_id TEXT NOT NULL, date TEXT NOT NULL,
     name TEXT NOT NULL, contact TEXT NOT NULL, guests INTEGER NOT NULL, message TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT now());
-  -- What the manager has been emailed about: nothing yet, 'new' or 'cancelled'.
+  -- What the manager has been told about: nothing yet, 'new' or 'cancelled'.
   ALTER TABLE bookings ADD COLUMN IF NOT EXISTS told TEXT;
   -- One voucher per restaurant and one dinner per evening. The database enforces both, so two
   -- friends who press the button at the same moment cannot both get the place.
@@ -105,27 +105,31 @@ async function currentCalendar(env, force) {
   return (await db('SELECT days, read_at, tried_at, error FROM calendar'))[0];
 }
 
-// Emails every sign-up and cancellation not reported yet. A failed email never fails the booking:
+// Reports every sign-up and cancellation not reported yet. A failed message never fails the booking:
 // it stays unreported and is tried again with the next one, or by the daily call.
-const UNTOLD = `(status = 'pending' AND told IS NULL) OR (status = 'cancelled' AND told = 'new')`;
-const mailOn = (env) => Boolean(env.RESEND_API_KEY && env.NOTIFY_EMAIL);
+const UNTOLD = `((status = 'pending' AND told IS NULL) OR (status = 'cancelled' AND told = 'new'))`;
 async function tellManager(request, env) {
-  if (!mailOn(env)) return;
+  if (!env.SLACK_WEBHOOK_URL) return;
   const { db } = env;
   try {
-    const waiting = await db(`SELECT id, restaurant_id, date, name, contact, message, status FROM bookings WHERE ${UNTOLD} ORDER BY id LIMIT 10`);
+    const waiting = await db(`SELECT id, restaurant_id, date, name, contact, message, status, told FROM bookings WHERE ${UNTOLD} ORDER BY id LIMIT 10`);
     if (!waiting.length) return;
     const extra = await db('SELECT id, data FROM extra_restaurants');
     const restaurants = [...RESTAURANTS, ...extra.map((e) => ({ ...JSON.parse(e.data), id: e.id }))];
     const site = env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : new URL(request.url).origin;
     await Promise.all(waiting.map(async (b) => {
+      // Marked first, so that two requests at the same moment do not report it twice.
       const told = b.status === 'cancelled' ? 'cancelled' : 'new';
+      const mine = await db(`UPDATE bookings SET told = $1 WHERE id = $2 AND status = $3 AND ${UNTOLD} RETURNING id`, [told, b.id, b.status]);
+      if (!mine.length) return;
       try {
-        await (env.sendMail || sendMail)(env, notice(b, restaurants.find((r) => r.id === b.restaurant_id), `${site}/host`), `booking-${b.id}-${told}`);
-        await db('UPDATE bookings SET told = $1 WHERE id = $2', [told, b.id]);
-      } catch (e) { console.error('mail', e.message); }
+        await (env.notify || sendToSlack)(env, notice(b, restaurants.find((r) => r.id === b.restaurant_id), `${site}/host`));
+      } catch (e) {
+        console.error('notify', e.message);
+        await db('UPDATE bookings SET told = $1 WHERE id = $2 AND told = $3', [b.told, b.id, told]);
+      }
     }));
-  } catch (e) { console.error('mail', e.message); }
+  } catch (e) { console.error('notify', e.message); }
 }
 
 async function load(env) {
@@ -208,7 +212,7 @@ async function hostApi(request, env, path) {
     const { hostOnly, ...state } = await load(env);
     const bookings = await db('SELECT id, restaurant_id, date, name, contact, message, status, created_at FROM bookings ORDER BY date, id');
     const [{ n: unsent }] = await db(`SELECT COUNT(*)::int AS n FROM bookings WHERE ${UNTOLD}`);
-    return json({ ...state, ...hostOnly, bookings, unsent: mailOn(env) ? unsent : 0, host: env.HOST_NAME || '', friendsPassword: env.FRIENDS_PASSWORD });
+    return json({ ...state, ...hostOnly, bookings, unsent: env.SLACK_WEBHOOK_URL ? unsent : 0, host: env.HOST_NAME || '', friendsPassword: env.FRIENDS_PASSWORD });
   }
   if (request.method !== 'POST') refuse(404, 'not_found');
   const b = await body(request);
@@ -245,7 +249,7 @@ export async function handle(request, env) {
   try {
     if (!env.db) refuse(503, 'not_configured');
     await prepare(env.db);
-    if (path === '/api/daily') { // called once a day by Vercel: keeps a free database awake and the calendar fresh, resends failed emails
+    if (path === '/api/daily') { // called once a day by Vercel: keeps a free database awake and the calendar fresh, repeats failed notifications
       await currentCalendar(env);
       await tellManager(request, env);
       return json({ ok: true });

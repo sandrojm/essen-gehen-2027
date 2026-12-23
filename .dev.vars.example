@@ -9,6 +9,5 @@ HOST_NAME=""
 CALENDAR_URL=""
 # Optional: all-day entries block an evening only when their title contains this name.
 CALENDAR_PERSON=""
-# Optional: emails about sign-ups and cancellations, sent through resend.com. Both are needed.
-RESEND_API_KEY=""
-NOTIFY_EMAIL=""
+# Optional: a Slack incoming webhook that gets a message for each sign-up and cancellation.
+SLACK_WEBHOOK_URL=""

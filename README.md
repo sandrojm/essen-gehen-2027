@@ -27,8 +27,7 @@ Set these in the Vercel project under **Settings, Environment Variables**, then 
 | `HOST_PASSWORD` | Opens the host's view. Must differ from the other one |
 | `HOST_NAME` | First name shown on the page |
 | `POSTGRES_URL` | Added by Vercel when you connect a Supabase project under **Storage** |
-| `RESEND_API_KEY` | Optional. Key from resend.com that sends an email for each sign-up and each cancellation by a guest |
-| `NOTIFY_EMAIL` | Optional. Where those emails go. Without a domain of your own at Resend, this must be the address of the Resend account |
+| `SLACK_WEBHOOK_URL` | Optional. A Slack incoming webhook that gets a message for each sign-up and each cancellation by a guest. Anyone with this address can post to the channel |
 | `CALENDAR_URL` | Optional. Google Calendar's "Secret address in iCal format" |
 | `CALENDAR_PERSON` | Optional. Name that makes an all-day entry count |
 
