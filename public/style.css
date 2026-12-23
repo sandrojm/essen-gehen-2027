@@ -127,3 +127,5 @@ button.inline{display:inline;min-height:0;padding:0;border-radius:0;background:n
 #joke>div{padding:44px 28px 32px}
 #joke h2{font:500 clamp(38px,9vw,60px)/1.05 var(--serif);margin:0}
 #joke p{font:24px/1.25 var(--serif);margin:14px 0 28px}
+/* Snow falls behind everything and lets taps through. */
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
