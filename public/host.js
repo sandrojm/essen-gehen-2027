@@ -12,7 +12,7 @@ const t = {
     'Liebe Familie, liebe Freunde 🎄',
     `Ich schenke ${h} zu Weihnachten ein Restaurant-Büchlein, und wenn ihr wollt, seid ihr Teil davon: Sucht euch ein Restaurant und einen Abend aus und geht mit ${h} fein essen. Papa Sandy übernimmt die Zeche. 🍝`,
     `Hier könnt ihr ganz einfach Restaurant und Datum buchen:\n${url}\nPasswort: ${pw}`,
-    ...(secret ? [`Pssst 🤫 ${h} weiss bis zum 25.12. noch nichts davon, bitte nichts verraten!`] : []),
+    ...(secret ? [`Pssst 🤫 ${h} weiss bis Jesus' Geburtstag noch nichts davon, bitte nichts verraten!`] : []),
     'Danke & Merry X-Mas\nSandy',
   ].join('\n\n'), inviteTitle: 'Einladung zum Kopieren',
   qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa, das Passwort dazu steht darunter. Gedruckt ist er mit Rand 4 cm breit, zum Ausschneiden und Einkleben.', qrPassword: (pw) => `Passwort: ${pw} ❤️`, qrAlt: 'QR-Code mit Passwort für /isa', print: 'Drucken', qrImage: 'Als Bild laden',
