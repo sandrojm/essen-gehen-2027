@@ -44,6 +44,7 @@ main{padding-bottom:80px}
 #list h3{font-size:32px}
 .num{display:block;margin-bottom:5px;font-size:15px;line-height:1}
 #list .note{margin-top:8px;line-height:1.4}
+h3 s{color:var(--soft);text-decoration-color:var(--accent);text-decoration-thickness:2px}
 .leaf{display:inline-block;width:.68em;height:.68em;margin-left:.28em;vertical-align:.02em;overflow:visible}
 .leaf .blade{fill:#a6d468}.leaf .vein{fill:none;stroke:#46691b;stroke-width:1.8;stroke-linecap:round}
 .kitchen{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

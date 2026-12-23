@@ -61,11 +61,14 @@ function draw() {
     return `<li><div><strong>${esc(name(b.restaurant_id))}</strong>${esc(long(b.date))}</div><div class="acts"><button class="plain" data-ics="${esc(b.token)}">${s.add}</button></div></li>`;
   }).join('');
   const free = (r) => !r.used && !r.taken;
+  // Gone for this visitor: struck through, unless the booking is their own.
+  const own = new Set(state.mine.map((b) => b.restaurant_id));
+  const title = (r) => `<h3>${free(r) || own.has(r.id) ? esc(r.name) : `<s>${esc(r.name)}</s>`}${leaf(r)}</h3>`;
   const who = (r) => (r.taken ? `<span class="name">${esc(r.taken.name)}</span><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}` : `<span class="note">${s.used}</span>`);
-  $('list').innerHTML = state.restaurants.map((r) => `<li><span class="num">${r.number}</span><h3>${esc(r.name)}${leaf(r)}</h3><p class="note"><span class="kitchen">${esc(r.short || r.de)}</span>${esc(r.address)}</p>${
+  $('list').innerHTML = state.restaurants.map((r) => `<li><span class="num">${r.number}</span>${title(r)}<p class="note"><span class="kitchen">${esc(r.short || r.de)}</span>${esc(r.address)}</p>${
     free(r) ? `<button data-pick="${esc(r.id)}" aria-label="${esc(`${s.pick}: ${r.name}`)}"${state.paused ? ' disabled' : ''}>${s.pick}</button>` : `<div class="who">${who(r)}</div>`}</li>`).join('');
   $('far').textContent = s.far;
-  drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}${leaf(r)}</h3>${esc(r.address)}<br>${free(r) ? (state.paused ? '' : `<button data-pick="${esc(r.id)}">${s.pick}</button>`) : who(r)}`);
+  drawMap($('map'), state.restaurants, (r) => `${title(r)}${esc(r.address)}<br>${free(r) ? (state.paused ? '' : `<button data-pick="${esc(r.id)}">${s.pick}</button>`) : who(r)}`);
 }
 
 function open(id) {
