@@ -10,7 +10,7 @@ const SCHEMA = `DO $$ BEGIN
     id SERIAL PRIMARY KEY, token TEXT NOT NULL UNIQUE, restaurant_id TEXT NOT NULL, date TEXT NOT NULL,
     name TEXT NOT NULL, contact TEXT NOT NULL, guests INTEGER NOT NULL, message TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT now());
-  -- What the manager has been told about: nothing yet, 'new' or 'cancelled'.
+  -- 'new' once the manager has been told about the booking.
   ALTER TABLE bookings ADD COLUMN IF NOT EXISTS told TEXT;
   -- One voucher per restaurant and one dinner per evening. The database enforces both, so two
   -- friends who press the button at the same moment cannot both get the place.
@@ -105,29 +105,27 @@ async function currentCalendar(env, force) {
   return (await db('SELECT days, read_at, tried_at, error FROM calendar'))[0];
 }
 
-// Reports every sign-up and cancellation not reported yet. A failed message never fails the booking:
+// Reports every sign-up not reported yet. A failed message never fails the booking:
 // it stays unreported and is tried again with the next one, or by the daily call.
-const UNTOLD = `((status = 'pending' AND told IS NULL) OR (status = 'cancelled' AND told = 'new'))`;
+const UNTOLD = `status = 'pending' AND told IS NULL`;
 async function tellManager(request, env) {
   if (!env.SLACK_WEBHOOK_URL) return;
   const { db } = env;
   try {
-    const waiting = await db(`SELECT id, restaurant_id, date, name, contact, message, status, told FROM bookings WHERE ${UNTOLD} ORDER BY id LIMIT 10`);
+    const waiting = await db(`SELECT id, restaurant_id, date, name, contact, message FROM bookings WHERE ${UNTOLD} ORDER BY id LIMIT 10`);
     if (!waiting.length) return;
     const extra = await db('SELECT id, data FROM extra_restaurants');
     const restaurants = [...RESTAURANTS, ...extra.map((e) => ({ ...JSON.parse(e.data), id: e.id }))];
     const site = env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : new URL(request.url).origin;
     await Promise.all(waiting.map(async (b) => {
       // Marked first, so that two requests at the same moment do not report it twice.
-      const told = b.status === 'cancelled' ? 'cancelled' : 'new';
-      const mine = await db(`UPDATE bookings SET told = $1 WHERE id = $2 AND status = $3 AND ${UNTOLD} RETURNING id`, [told, b.id, b.status]);
+      const mine = await db(`UPDATE bookings SET told = 'new' WHERE id = $1 AND ${UNTOLD} RETURNING id`, [b.id]);
       if (!mine.length) return;
       try {
         await (env.notify || sendToSlack)(env, notice(b, restaurants.find((r) => r.id === b.restaurant_id), `${site}/host#verwalten`));
-        if (told === 'cancelled') await db('DELETE FROM bookings WHERE id = $1', [b.id]);
       } catch (e) {
         console.error('notify', e.message);
-        await db('UPDATE bookings SET told = $1 WHERE id = $2 AND told = $3', [b.told, b.id, told]);
+        await db(`UPDATE bookings SET told = NULL WHERE id = $1 AND status = 'pending'`, [b.id]);
       }
     }));
   } catch (e) { console.error('notify', e.message); }
@@ -195,18 +193,6 @@ async function guestApi(request, env, path) {
     await tellManager(request, env);
     return json({ token }, 201);
   }
-  if (path === '/api/cancel' && request.method === 'POST') {
-    const { token } = await body(request);
-    const args = [text(token, 60, true)], live = `token = $1 AND status IN ('pending', 'confirmed')`;
-    // Cancelling removes the booking. One the manager knows about stays, unseen, until they are told.
-    const changed = [
-      ...(env.SLACK_WEBHOOK_URL ? await db(`UPDATE bookings SET status = 'cancelled' WHERE ${live} AND told = 'new' RETURNING id`, args) : []),
-      ...await db(`DELETE FROM bookings WHERE ${live} RETURNING id`, args),
-    ];
-    if (!changed.length) refuse(404, 'not_found');
-    await tellManager(request, env);
-    return json({ ok: true });
-  }
   return refuse(404, 'not_found');
 }
 
@@ -259,7 +245,7 @@ export async function handle(request, env) {
     if (path === '/api/daily') { // called once a day by Vercel: keeps a free database awake and the calendar fresh, repeats failed notifications
       await currentCalendar(env);
       await tellManager(request, env);
-      await env.db(`DELETE FROM bookings WHERE status = 'declined' OR (status = 'cancelled' AND told IS DISTINCT FROM 'new')`);
+      await env.db(`DELETE FROM bookings WHERE status NOT IN ('pending', 'confirmed')`);
       return json({ ok: true });
     }
     return await (path === '/api/host' || path.startsWith('/api/host/') ? hostApi : guestApi)(request, env, path);

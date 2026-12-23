@@ -1,4 +1,4 @@
-// Tells the person who manages the bookings about changes, through a Slack incoming webhook.
+// Tells the person who manages the bookings about new ones, through a Slack incoming webhook.
 import { dinnerTitle } from '../public/dates.js';
 
 const day = (d) => new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d + 'T00:00:00Z'));
@@ -16,15 +16,14 @@ export function calendarLink(booking, restaurant) {
 }
 
 export function notice(booking, restaurant, link) {
-  const cancelled = booking.status === 'cancelled';
   return [
-    `*${cancelled ? 'Abgesagt' : 'Neue Anmeldung'}: ${esc(restaurant.name)}, ${day(booking.date)}*`,
+    `*Neue Anmeldung: ${esc(restaurant.name)}, ${day(booking.date)}*`,
     `Gast: ${esc(booking.name)}, ${esc(booking.contact)}`,
     `Restaurant: ${esc([restaurant.phone, restaurant.url].filter(Boolean).join(', ') || restaurant.address)}`,
     // The note itself is for the host's view only.
-    ...(booking.message && !cancelled ? ['Der Gast hat eine persönliche Nachricht hinterlassen. Sie steht nur auf der Seite.'] : []),
-    ...(cancelled ? ['Das Restaurant ist wieder frei. Falls der Tisch schon reserviert ist, bitte absagen. Falls das Essen im Kalender steht, den Eintrag bitte löschen, sonst bleibt der Abend gesperrt.']
-      : [`Bitte den Tisch reservieren, den Gutschein erwähnen und danach <${link}|hier bestätigen>.`, `<${calendarLink(booking, restaurant)}|In den Kalender>`]),
+    ...(booking.message ? ['Der Gast hat eine persönliche Nachricht hinterlassen. Sie steht nur auf der Seite.'] : []),
+    `Bitte den Tisch reservieren, den Gutschein erwähnen und danach <${link}|hier bestätigen>.`,
+    `<${calendarLink(booking, restaurant)}|In den Kalender>`,
   ].join('\n');
 }
 

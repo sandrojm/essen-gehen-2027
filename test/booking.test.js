@@ -60,7 +60,9 @@ test('a booking takes its restaurant and its evening, and frees them again', asy
   assert.ok(!JSON.stringify({ ...state, mine: [] }).includes('ana@example.com'));
   assert.ok(!JSON.stringify(state).includes('Happy new year!'));
   assert.equal((await call('/api/host', null, env.HOST_PASSWORD)).bookings[0].message, 'Happy new year!');
-  assert.equal((await call('/api/cancel', { token: first.token })).status, 200);
+  assert.equal((await call('/api/cancel', { token: first.token })).status, 404); // friends cannot cancel
+  const { id } = (await call('/api/host', null, env.HOST_PASSWORD)).bookings.find((b) => b.restaurant_id === 'zebra');
+  assert.equal((await call('/api/host/delete', { id }, env.HOST_PASSWORD)).status, 200);
   assert.equal((await book('capet', day)).status, 201);
 });
 
@@ -118,17 +120,13 @@ test('calendar evenings are closed until the host opens them, and a failed read 
   delete env.CALENDAR_URL;
 });
 
-test('cancelling removes the booking, whoever does it', async () => {
-  const day = openDays('anoah').at(-1);
+test('cancelling removes the booking, and only the host can do it', async () => {
   const rows = () => env.db(`SELECT id FROM bookings WHERE restaurant_id = 'anoah'`);
-  const { status, token } = await book('anoah', day);
+  const { status, token } = await book('anoah', openDays('anoah').at(-1));
   assert.equal(status, 201);
-  await call('/api/cancel', { token });
-  assert.deepEqual(await rows(), []);
-  const again = await book('anoah', day);
   const [{ id }] = await rows();
   assert.equal((await call('/api/host/delete', { id })).status, 401);
   assert.equal((await call('/api/host/delete', { id }, env.HOST_PASSWORD)).status, 200);
   assert.deepEqual(await rows(), []);
-  assert.deepEqual((await call('/api/state', { tokens: [again.token] })).mine, []);
+  assert.deepEqual((await call('/api/state', { tokens: [token] })).mine, []);
 });

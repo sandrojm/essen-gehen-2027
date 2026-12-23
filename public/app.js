@@ -6,7 +6,7 @@ const t = {
   intro: (h) => `${h ? h + ' hat' : 'Wir haben'} ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.`,
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
   pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: (h, n) => `${n === 1 ? 'Dein Dinner Date' : 'Deine Dinner Dates'}${h ? ` mit ${h}` : ''}`,
-  pending: 'Wartet auf Bestätigung', confirmed: 'Bestätigt', cancel: 'Absagen', cancelSure: 'Ja, absagen', add: 'In den Kalender',
+  pending: 'Wartet auf Bestätigung', confirmed: 'Bestätigt', add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
   weekend: 'Am Freitag und Samstag sind Gutschein-Tische manchmal begrenzt. Vielleicht braucht es einen zweiten Anlauf.',
   chosen: 'Dein Abend', none: 'Wähle einen Tag im Kalender', name: 'Dein Name', contact: 'Deine Handynummer', contactWhy: 'Für die Bestätigung per WhatsApp. Andere Gäste sehen sie nicht.', message: (h) => h ? `Eine persönliche Nachricht an ${h}` : 'Eine persönliche Nachricht', messageHint: 'Festtagsgrüsse, ein Wunsch, eine Erinnerung', messageSeen: 'Andere Gäste sehen das nicht.', optional: '(freiwillig)', send: 'Abendessen anfragen', sending: 'Wird gesendet',
@@ -56,7 +56,7 @@ function draw() {
   const name = (id) => state.restaurants.find((r) => r.id === id)?.name || '';
   $('mineTitle').textContent = s.mine(host, state.mine.length);
   $('mineList').innerHTML = state.mine.map((b) => {
-    return `<li><div><strong>${esc(name(b.restaurant_id))}</strong>${esc(long(b.date))}<br><span class="note">${esc(s[b.status])}</span></div><div class="acts"><button class="plain" data-ics="${esc(b.token)}">${s.add}</button><button class="plain" data-cancel="${esc(b.token)}">${s.cancel}</button></div></li>`;
+    return `<li><div><strong>${esc(name(b.restaurant_id))}</strong>${esc(long(b.date))}<br><span class="note">${esc(s[b.status])}</span></div><div class="acts"><button class="plain" data-ics="${esc(b.token)}">${s.add}</button></div></li>`;
   }).join('');
   const free = (r) => !r.used && !r.taken;
   const who = (r) => (r.taken ? `<span class="name">${esc(r.taken.name)}</span><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}` : `<span class="note">${s.used}</span>`);
@@ -140,14 +140,9 @@ $('gateForm').onsubmit = async (e) => {
   $('codeButton').disabled = false;
 };
 $('choose').onclick = (e) => { const b = e.target.closest('[data-pick]'); if (b) open(b.dataset.pick); };
-$('mineList').onclick = async (e) => {
-  const ics = e.target.closest('[data-ics]'), c = e.target.closest('[data-cancel]');
+$('mineList').onclick = (e) => {
+  const ics = e.target.closest('[data-ics]');
   if (ics) calendarFile(state.mine.find((b) => b.token === ics.dataset.ics));
-  if (!c) return;
-  if (!c.dataset.sure) { c.dataset.sure = '1'; c.textContent = t.cancelSure; return; }
-  c.disabled = true;
-  try { await api('cancel', { token: c.dataset.cancel }); } catch (err) { if (err.message !== 'not_found') { c.disabled = false; c.textContent = errorText(err); return; } }
-  refresh();
 };
 $('dialog').onclick = (e) => {
   if (e.target.closest('[data-close]')) $('dialog').close();
