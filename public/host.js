@@ -64,7 +64,7 @@ function draw() {
   };
   $('bookings').innerHTML = (active.map(card).join('') || `<p>${s.empty}</p>`) + (closed.length ? `<details><summary>${s.closed(closed.length)}</summary>${closed.map(card).join('')}</details>` : '');
 
-  drawMap($('map'), state.restaurants, (r) => `<b>${esc(r.name)}</b><br>${esc(r.address)}<br>${r.taken ? `<b>${esc(r.taken.name)}</b>, ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
+  drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${r.taken ? `<span class="name">${esc(r.taken.name)}</span> ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
   const c = state.calendar, ahead = c.days.filter((d) => d.date >= state.today);
   const trouble = c.error ? `${s.unread(c.error)} ${c.readAt ? s.stale : s.paused}` : c.readAt ? '' : s.waiting;
   $('calendar').innerHTML = !c.connected ? `<p class="alert">${s.noCalendar}</p>`

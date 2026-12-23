@@ -5,7 +5,6 @@ const t = {
   title: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
   intro: (h) => `${h ? h + ' hat' : 'Wir haben'} ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.`,
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
-  choose: 'Wähle ein Restaurant', count: (n) => n === 1 ? 'Ein Restaurant ist noch frei. Jedes geht nur einmal.' : `${n} Restaurants sind noch frei. Jedes geht nur einmal.`,
   pick: 'Datum wählen', open: 'noch nicht bestätigt', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', seen: 'Alle mit dem Passwort sehen deinen Namen und das Datum.', used: 'Schon besucht', mine: 'Deine Abendessen',
   pending: 'Wartet auf Bestätigung', confirmed: 'Bestätigt', declined: 'Abgesagt', cancelled: 'Von dir abgesagt', cancel: 'Absagen', cancelSure: 'Ja, absagen', add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
@@ -59,12 +58,11 @@ function draw() {
     return `<li><div><strong>${esc(name(b.restaurant_id))}</strong>${esc(long(b.date))}<br><span class="note">${esc(s[b.status])}</span></div>${active ? `<div class="acts"><button class="plain" data-ics="${esc(b.token)}">${s.add}</button><button class="plain" data-cancel="${esc(b.token)}">${s.cancel}</button></div>` : ''}</li>`;
   }).join('');
   const free = (r) => !r.used && !r.taken;
-  const who = (r) => (r.taken ? `<b>${esc(r.taken.name)}</b><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}${r.taken.status === 'pending' ? `<br><span class="note">${s.open}</span>` : ''}` : `<span class="note">${s.used}</span>`);
-  $('chooseTitle').textContent = s.choose; $('count').textContent = s.count(state.restaurants.filter(free).length);
-  $('list').innerHTML = state.restaurants.map((r) => `<li class="row${free(r) ? '' : ' taken'}"><h3><span class="num">${r.number}</span>${esc(r.name)}</h3><p>${esc(r.de)}<span class="note">${esc(r.address)}</span></p>${
+  const who = (r) => (r.taken ? `<span class="name">${esc(r.taken.name)}</span><br>${esc(fmt(r.taken.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}${r.taken.status === 'pending' ? `<br><span class="note">${s.open}</span>` : ''}` : `<span class="note">${s.used}</span>`);
+  $('list').innerHTML = state.restaurants.map((r) => `<li><span class="num">${r.number}</span><h3>${esc(r.name)}</h3><p class="note">${esc(r.de)}<br>${esc(r.address)}</p>${
     free(r) ? `<button data-pick="${esc(r.id)}" aria-label="${esc(`${s.pick}: ${r.name}`)}"${state.paused ? ' disabled' : ''}>${s.pick}</button>` : `<div class="who">${who(r)}</div>`}</li>`).join('');
   $('far').textContent = s.far;
-  drawMap($('map'), state.restaurants, (r) => `<b>${esc(r.name)}</b><br>${esc(r.address)}<br>${free(r) ? (state.paused ? '' : `<button data-pick="${esc(r.id)}">${s.pick}</button>`) : who(r)}`);
+  drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${free(r) ? (state.paused ? '' : `<button data-pick="${esc(r.id)}">${s.pick}</button>`) : who(r)}`);
 }
 
 function open(id) {
@@ -73,7 +71,7 @@ function open(id) {
   for (let d = state.today; d <= LAST_DAY; d = addDays(d, 1)) if (!whyNot(d, r, state)) { first = d; break; }
   current = { r, date: '', month: (first || (state.today > FIRST_DAY ? state.today : FIRST_DAY)).slice(0, 7) };
   const s = t, url = /^https?:\/\//.test(r.url) ? r.url : '';
-  $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${esc(r.name)}</h2><p>${esc(r.de)}<br>${esc(r.address)}${url ? `<br><a href="${esc(url)}" target="_blank" rel="noopener">${s.site}</a>` : ''}</p></div><button type="button" data-close>${s.close}</button></div>
+  $('dialog').innerHTML = `<div class="dhead"><div><h2 id="dTitle">${esc(r.name)}</h2><p>${esc(r.de)}<br>${esc(r.address)}${url ? `<br><a href="${esc(url)}" target="_blank" rel="noopener">${s.site}</a>` : ''}</p></div><button type="button" class="plain" data-close>${s.close}</button></div>
   <div class="dbody"><div><div class="month"><button type="button" id="prev" aria-label="${s.prev}">&larr;</button><h3 id="month" aria-live="polite"></h3><button type="button" id="next" aria-label="${s.next}">&rarr;</button></div><div class="cal" id="cal"></div><p class="note hint">${s.crossed}</p></div>
   <form id="form"><div><b>${s.chosen}</b><p id="chosen" aria-live="polite"></p><p id="weekend" class="note" hidden>${s.weekend}</p></div>
   <div><label for="name">${s.name}</label><input id="name" autocomplete="name" maxlength="80" aria-describedby="seen" required><p class="note" id="seen">${s.seen}</p></div>
