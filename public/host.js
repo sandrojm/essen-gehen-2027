@@ -1,5 +1,5 @@
 import { drawMap } from './map.js';
-import { dinnerTitle } from './dates.js';
+import { dinnerTitle, weekday } from './dates.js';
 
 // Two pages for the same password: /host shows the host the dinners, /host#verwalten is where they are managed.
 const manage = location.hash === '#verwalten';
@@ -21,6 +21,9 @@ const stored = (k) => { try { return sessionStorage.getItem(k) || localStorage.g
 const password = stored('hostPassword');
 let state;
 const fmt = (d) => new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d + 'T00:00:00Z'));
+
+// '2027-01-19' becomes '19-01-2027 Di'
+const shortDay = (d) => `${d.split('-').reverse().join('-')} ${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][weekday(d)]}`;
 
 async function api(path = '', body) {
   const r = await fetch('/api/host' + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + encodeURIComponent(password), 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
@@ -67,7 +70,7 @@ function draw() {
     ${clash.has(b.date) && clash.get(b.date) !== dinnerTitle(b.name, r.name) ? `<p class="error">${s.clash}: ${esc(clash.get(b.date))}</p>` : ''}<p class="state ${esc(b.status)}">${esc(s[b.status])}</p><p class="note">${s.table} ${link(r)}</p></div>
     <div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : ''}<button class="plain" data-remove="${b.id}">${s.callOff}</button></div></div>`;
   };
-  const dates = state.bookings.map((b) => `<li><span class="when">${esc(fmt(b.date))}</span><h3>${esc(s.dinner(find(b.restaurant_id).name, b.name))}</h3>${b.message ? `<p>${esc(b.message)}</p>` : ''}</li>`);
+  const dates = state.bookings.map((b) => `<li><span class="when">${esc(shortDay(b.date))}</span><h3>${esc(s.dinner(find(b.restaurant_id).name, b.name))}</h3>${b.message ? `<p>${esc(b.message)}</p>` : ''}</li>`);
   $('bookings').innerHTML = !manage ? (dates.length ? `<ul class="dates">${dates.join('')}</ul>` : `<p>${s.noDates}</p>`) : (state.unsent ? `<p class="alert">${esc(s.unsent(state.unsent))}</p>` : '') + (state.bookings.map(card).join('') || `<p>${s.empty}</p>`);
 
   drawMap($('map'), state.restaurants, (r) => `<h3>${esc(r.name)}</h3>${esc(r.address)}<br>${r.taken ? `<span class="name">${esc(r.taken.name)}</span> ${esc(fmt(r.taken.date))}` : r.used ? s.wasThere : s.stillFree}`);
