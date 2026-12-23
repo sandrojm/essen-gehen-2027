@@ -3,14 +3,14 @@ import { FIRST_DAY, LAST_DAY, addDays, weekday, whyNot } from './dates.js';
 
 const t = {
   title: (h) => h ? `Essen gehen mit ${h}!` : 'Essen in Zürich', entry: (h) => h ? `Essen mit ${h}` : 'Essen in Zürich',
-  hello: 'Wir haben ein Buch voller Restaurants. Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.',
+  hello: 'Ein Buch voller Restaurants: Such dir eines aus, wähle einen Abend, und schon habt ihr ein Date.',
   // Shown once the password is in. `h` and `kids` are already escaped.
   letter: (h, kids) => [
     'Liebe Familie, liebe Freunde',
-    `Ich habe ${h} das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a> geschenkt: 18&nbsp;Restaurants, 18&nbsp;Gutscheine.&nbsp;🎁 Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben ${kids || 'unsere Kinder'} ein fettes Veto eingelegt.`,
+    `${h} bekommt von mir zu Weihnachten das Buch <a href="https://www.essengehn.ch/products/zuerich-2026-27" target="_blank" rel="noopener">«Essen gehn! Zürich»</a>: 18&nbsp;Restaurants, 18&nbsp;Gutscheine.&nbsp;🎁 Wir wissen alle, wie das endet: Das Buch steht schön im Regal, bis die Gutscheine abgelaufen sind. Denn zu zweit ausgehen? Da haben ${kids || 'unsere Kinder'} ein fettes Veto eingelegt.`,
     'Aber es müssen ja nicht beide leiden. Es reicht, wenn ich leide.&nbsp;😭',
     `Darum der Plan: Du gehst mit ${h} entspannt essen, und ich hüte die Kinder.&nbsp;🍝 (Deine kannst du auch gleich bei mir abgeben, einfach <button type="button" class="inline" id="kids">hier anmelden</button>.)`,
-    'Es ist supereinfach: Agenda zücken, Restaurant und Datum aussuchen, den Rest erledige ich.&nbsp;🥂',
+    'Es ist supereinfach: Am besten gleich die Agenda zücken, Restaurant und Datum aussuchen, den Rest erledige ich.&nbsp;🥂',
     'Danke &amp; Merry X-Mas<br>Sandy',
   ],
   loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
