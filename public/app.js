@@ -14,7 +14,7 @@ const t = {
     'Es ist supereinfach: Am besten gleich die Agenda zücken, Restaurant und Datum aussuchen, den Rest erledige und übernehme ich.&nbsp;🥂',
     'Danke &amp; Merry X-Mas<br>Sandy',
   ],
-  loading: 'Restaurants werden geladen', gate: 'Diese Seite ist nur für Eingeladene', gateText: 'Gib das Passwort ein, das du bekommen hast.', code: 'Passwort', enter: 'Öffnen',
+  loading: 'Restaurants werden geladen', gate: 'Schön, dass du da bist!&nbsp;💜', gateText: 'Hinter dieser Tür wartet ein Abend mit gutem Essen und bester Gesellschaft.<br>Das Passwort steht in der Nachricht&nbsp;von&nbsp;Sandy.', code: 'Passwort', enter: 'Hereinspaziert!',
   emojis: 'Emoji einfügen', veggie: 'Rein vegetarisch oder vegan', pick: 'Datum wählen', far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', used: 'Schon besucht', mine: 'Dein Date',
   add: 'In den Kalender',
   close: 'Schliessen', prev: 'Vorheriger Monat', next: 'Nächster Monat', crossed: 'Durchgestrichene Tage gehen nicht: Das Restaurant hat zu, der Abend ist vergeben, oder es ist zu kurzfristig.',
@@ -37,6 +37,7 @@ const store = {
 };
 let code = store.get('code') || '';
 let tokens = []; try { tokens = JSON.parse(store.get('tokens')) || []; } catch { /* start fresh */ }
+let name = store.get('host'); // whom the dinners are with; null until known
 let state = null, problem = '', current = null;
 const fmt = (d, o) => new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', ...o }).format(new Date(d + 'T00:00:00Z'));
 const long = (d) => fmt(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -58,13 +59,15 @@ async function refresh() {
 
 function draw() {
   const s = t, host = state?.host;
-  document.title = s.title(host);
-  $('title').textContent = s.title(host);
+  if (state && host !== name) { name = host; store.set('host', name); }
+  document.title = $('title').textContent = s.title(name);
+  $('title').style.visibility = name === null ? 'hidden' : ''; // rather than showing one title and then another
+  $('intro').hidden = !state;
   $('intro').className = host ? 'letter' : ''; $('intro').innerHTML = host ? s.letter(esc(host), esc(state.kids)).map((p) => `<p>${p}</p>`).join('') : `<p>${s.hello}</p>`;
   $('status').textContent = problem ? s.errors[problem] || s.errors.server : state?.paused ? s.errors.paused : '';
   $('status').className = problem || state?.paused ? 'error' : '';
   $('gate').hidden = Boolean(state) || Boolean(problem && !['wrong_code', 'too_many_tries'].includes(problem));
-  $('gateTitle').textContent = s.gate; $('gateText').textContent = s.gateText; $('codeLabel').textContent = s.code; $('codeButton').textContent = s.enter;
+  $('gateTitle').innerHTML = s.gate; $('gateText').innerHTML = s.gateText; $('codeLabel').textContent = s.code; $('codeButton').textContent = s.enter;
   $('choose').hidden = !state;
   if (!state) return;
   const free = (r) => !r.used && !r.taken;
@@ -177,4 +180,5 @@ $('dialog').addEventListener('click', (e) => {
 $('dialog').addEventListener('submit', (e) => { e.preventDefault(); send(); });
 
 if (code) $('status').textContent = t.loading;
+if (!code) fetch('/api/title').then((r) => r.json()).then((d) => { name = d.host || ''; store.set('host', name); }).catch(() => { name ??= ''; }).finally(draw);
 draw(); if (code) { $('gate').hidden = true; $('status').textContent = t.loading; refresh(); }

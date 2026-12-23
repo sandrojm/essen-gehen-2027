@@ -256,6 +256,8 @@ async function manageApi(request, env, path) {
 
 export async function handle(request, env) {
   const path = new URL(request.url).pathname;
+  // The name in the title of the friends' sign-in screen. The only thing told without a password.
+  if (path === '/api/title') return json({ host: env.HOST_NAME || '' });
   try {
     if (!env.db) refuse(503, 'not_configured');
     await prepare(env.db);

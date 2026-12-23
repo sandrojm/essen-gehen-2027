@@ -34,6 +34,12 @@ textarea{min-height:104px;resize:vertical;display:block}
 main{padding-bottom:80px}
 #status:not(:empty){margin-bottom:24px;text-align:center}
 .gate{max-width:340px;margin-inline:auto;text-align:center}
+#gate.warm{max-width:440px}
+.warm h2{font-size:28px;font-weight:500}
+.gate.warm p{margin-top:16px;font:18px/1.5 var(--serif);text-wrap:balance}
+.gate.warm form{max-width:320px;margin:28px auto 0;gap:14px}
+.warm input{min-height:52px;text-align:center;font-size:18px}
+.warm button{width:100%;min-height:52px;font-size:17px}
 .gate p{margin-top:8px}
 .gate form{margin-top:24px;display:grid;gap:12px}
 

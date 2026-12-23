@@ -41,6 +41,7 @@ test('each password opens its own view, and guessing is slowed down', async () =
   assert.equal((await call('/api/enter', {}, env.HOST_PASSWORD)).role, 'host');
   assert.equal((await call('/api/state', {}, env.HOST_PASSWORD)).status, 401);
   assert.equal((await call('/api/state', {}, 'nope')).status, 401);
+  assert.deepEqual(await call('/api/title', null, 'nope'), { status: 200, host: 'Test' });
   env.KIDS_NAMES = 'Anna & Ben';
   assert.ok(!JSON.stringify(await call('/api/state', {}, 'nope')).includes('Anna'));
   assert.equal((await call('/api/state', {})).kids, 'Anna & Ben');
