@@ -37,10 +37,10 @@ const fmt = (d) => new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', weekday: 
 const part = (d, o) => new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', ...o }).format(new Date(d + 'T00:00:00Z'));
 
 // One dinner as a voucher: the date on the stub, then the friend, the restaurant and the personal note.
-function ticket(b, r, next) {
+function ticket(b, r) {
   const nights = Math.round((Date.parse(b.date) - Date.parse(state.today)) / 864e5);
   return `<li class="ticket${nights < 0 ? ' past' : ''}"><div class="stub"><span>${part(b.date, { weekday: 'long' })}</span><b>${Number(b.date.slice(8))}</b><span>${part(b.date, { month: 'long' })}</span></div>
-    <div class="body"><div>${next ? `<p class="soon">${t.sleeps(nights)}</p>` : ''}<h3>${esc(b.name)}</h3><p class="place"><b>${esc(r.name)}</b>${r.address ? `<br>${esc(r.address)}` : ''}</p></div>${b.message ? `<p class="wish">${esc(b.message)}</p>` : ''}</div></li>`;
+    <div class="body"><div>${nights >= 0 ? `<p class="soon">${t.sleeps(nights)}</p>` : ''}<h3>${esc(b.name)}</h3><p class="place"><b>${esc(r.name)}</b>${r.address ? `<br>${esc(r.address)}` : ''}</p></div>${b.message ? `<p class="wish">${esc(b.message)}</p>` : ''}</div></li>`;
 }
 
 // '079 123 45 67' becomes '41791234567'; '' when it is not a phone number.
@@ -118,7 +118,7 @@ function draw() {
   if (!manage) {
     // What is still to come goes first, in order of date.
     const ahead = state.bookings.filter((b) => b.date >= state.today), past = state.bookings.filter((b) => b.date < state.today);
-    bookings.innerHTML = state.bookings.length ? `<ul class="tickets">${[...ahead, ...past].map((b) => ticket(b, find(b.restaurant_id), b === ahead[0])).join('')}</ul>` : `<p>${s.noDates}</p>`;
+    bookings.innerHTML = state.bookings.length ? `<ul class="tickets">${[...ahead, ...past].map((b) => ticket(b, find(b.restaurant_id))).join('')}</ul>` : `<p>${s.noDates}</p>`;
     map();
     return;
   }
