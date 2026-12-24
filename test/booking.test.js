@@ -80,7 +80,8 @@ test('a booking takes its restaurant and its evening, and frees them again', asy
   assert.ok(!JSON.stringify(state).includes('Happy new year!'));
   const seen = await call('/api/host', null, env.HOST_PASSWORD), managed = await call('/api/manage', null, env.MANAGE_PASSWORD);
   assert.equal(seen.bookings[0].message, 'Happy new year!');
-  assert.ok(!JSON.stringify(seen).includes('ana@example.com') && !JSON.stringify(seen).includes(env.FRIENDS_PASSWORD));
+  assert.equal(seen.friendsPassword, env.FRIENDS_PASSWORD); // for the invitation
+  assert.ok(!JSON.stringify(seen).includes('ana@example.com') && !JSON.stringify(seen).includes(env.MANAGE_PASSWORD));
   assert.equal(managed.bookings[0].contact, 'ana@example.com');
   assert.ok(managed.bookings[0].has_message && !JSON.stringify(managed).includes('Happy new year!'));
   assert.equal((await call('/api/cancel', { token: first.token })).status, 404); // friends cannot cancel

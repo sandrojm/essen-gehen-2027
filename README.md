@@ -5,7 +5,7 @@ A private page where friends sign up for dinner at one of the restaurants in the
 | Page | Who it is for | Password |
 | --- | --- | --- |
 | `/friends` | Friends see the map and pick a restaurant and an evening | `FRIENDS_PASSWORD` |
-| `/isa` | The host sees who comes when, with their personal notes | `HOST_PASSWORD` |
+| `/isa` | The host sees who comes when, with their personal notes, and can copy an invitation | `HOST_PASSWORD` |
 | `/manage` | Whoever manages the bookings marks tables as reserved, cancels, and blocks evenings | `MANAGE_PASSWORD` |
 
 It runs on Vercel: static files in `public/`, one function in `api/`, and a Supabase Postgres database. The tables are created on the first visit.

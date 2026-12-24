@@ -203,11 +203,11 @@ async function guestApi(request, env, path) {
 }
 
 const LIVE = `status IN ('pending', 'confirmed') ORDER BY date, id`;
-// The host sees who comes when and the personal notes, but no contact details or settings.
+// The host sees who comes when, the personal notes and the friends' password to invite more of them, but no contact details or settings.
 async function hostApi(request, env) {
   await requireRole(request, env, 'host');
   const { hostOnly, ...state } = await load(env);
-  return json({ ...state, host: env.HOST_NAME || '', bookings: await env.db(`SELECT id, restaurant_id, date, name, message FROM bookings WHERE ${LIVE}`) });
+  return json({ ...state, host: env.HOST_NAME || '', friendsPassword: env.FRIENDS_PASSWORD, bookings: await env.db(`SELECT id, restaurant_id, date, name, message FROM bookings WHERE ${LIVE}`) });
 }
 
 async function manageApi(request, env, path) {

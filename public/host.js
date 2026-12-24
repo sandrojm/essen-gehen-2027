@@ -7,13 +7,14 @@ if (!manage && location.hash === '#verwalten') location.replace('/manage'); // l
 const t = {
   title: manage ? 'Buchungen verwalten' : 'Essen mit den Liebsten!', copy: 'Einladung kopieren', copied: 'Kopiert', out: 'Abmelden', signups: manage ? 'Buchungen' : 'Deine Dates!', sleeps: (n) => n === 0 ? 'Heute Abend!' : n === 1 ? 'Morgen Abend!' : `Noch ${n} Mal schlafen`, noDates: 'Noch keine Dates. Das ändert sich bestimmt bald!', map: manage ? 'Karte' : 'Restaurants', hello: (h) => [`Liebe ${h}`, 'Zu Weihnachten schenke ich dir etwas Unbezahlbares: Entspannung und Zeit mit deinen Liebsten, während ich alles organisiere und auch noch auf den <span class="whole">Chaos-Trupp</span> aufpasse.', 'Alles Liebi und Merry X-Mas&nbsp;❤️<br>Sandy'], far: 'Der Gasthof Gyrenbad (8) liegt rund 35 km ausserhalb der Stadt. Zoome heraus, um ihn zu sehen.', stillFree: 'Noch frei', wasThere: 'Besucht', calendar: 'Familienkalender', blocked: 'Abende, die du selbst sperrst', from: 'Von', to: 'Bis', block: 'Abende sperren',
   restaurants: 'Restaurants', restaurantsNote: 'Markiere ein Restaurant als besucht, wenn du ohne Anmeldung dort warst.', addTitle: 'Restaurant hinzufügen', address: 'Adresse', kitchen: 'Küche', phone: 'Telefon', openOn: 'Abends geöffnet am', add: 'Hinzufügen',
-  // `secret`: until Christmas Day the gift is a surprise.
-  invite: (h, url, pw, secret) => [
+  invite: manage ? (h, url, pw) => [
     'Liebe Familie, liebe Freunde 🎄',
     `Ich schenke ${h} zu Weihnachten ein Restaurant-Büchlein, und wenn ihr wollt, seid ihr Teil davon: Sucht euch ein Restaurant und einen Abend aus und geht mit ${h} fein essen. Papa Sandy übernimmt die Zeche. 🍝`,
     `Hier könnt ihr ganz einfach Restaurant und Datum buchen:\n${url}\nPasswort: ${pw}`,
-    ...(secret ? [`Pssst 🤫 ${h} weiss bis Jesus' Geburtstag noch nichts davon, bitte nichts verraten!`] : []),
     'Danke & Merry X-Mas\nSandy',
+  ].join('\n\n') : (h, url, pw) => [
+    'Hoi! Sandy schenkt mir Abende im Restaurant und zahlt die Rechnung. Hast du Lust, mit mir essen zu gehen? Such dir hier ein Restaurant und ein Datum aus. 💜',
+    `${url}\nPasswort: ${pw}`,
   ].join('\n\n'), inviteTitle: 'Einladung zum Kopieren',
   qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa, das Passwort dazu steht darunter. Gedruckt landet er mitten auf der Etikette oben links (HERMA 8882, A4, 90 × 120 mm). Drucke in A4 und mit 100 %, nicht «An Seite anpassen».', qrPassword: (pw) => `Passwort: ${pw} ❤️`, qrAlt: 'QR-Code mit Passwort für /isa', print: 'Drucken', qrImage: 'Als Bild laden',
   gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
@@ -84,7 +85,7 @@ const say = (e) => { $('status').textContent = e ? t.errors[e.message] || t.erro
 function leave() {
   try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch { /* nothing stored */ }
   password = null; state = undefined;
-  $('content').hidden = true; $(manage ? 'tools' : 'hello').hidden = true; if (manage) { $('invite').hidden = true; $('invite').value = ''; $('qrCode').removeAttribute('src'); $('qrLink').removeAttribute('href'); } $('gate').hidden = false; $('code').value = '';
+  $('content').hidden = true; $(manage ? 'tools' : 'hello').hidden = true; $('invite').hidden = true; $('invite').value = ''; if (manage) { $('qrCode').removeAttribute('src'); $('qrLink').removeAttribute('href'); } $('gate').hidden = false; $('code').value = '';
 }
 async function refresh() {
   try { state = await api(); say(); draw(); if (manage) drawCode(state.hostPassword).catch(console.error); return true; } catch (e) {
@@ -163,15 +164,15 @@ if (manage) {
     const days = new FormData(e.target).getAll('day').map(Number);
     if (await act('/restaurant', { name: $('rName').value, address: $('rAddress').value, note: $('rNote').value, phone: $('rPhone').value, url: $('rUrl').value, days })) e.target.reset();
   };
-  $('invite').setAttribute('aria-label', t.inviteTitle);
   $('print').onclick = () => window.print();
-  $('copy').onclick = async () => {
-    if (!state) return;
-    const text = t.invite(state.host || 'uns', `${location.origin}/friends`, state.friendsPassword, state.today <= '2026-12-25');
-    if (!await copyText(text)) return;
-    $('copy').textContent = t.copied; setTimeout(() => { $('copy').textContent = t.copy; }, 2000);
-  };
 }
+$('invite').setAttribute('aria-label', t.inviteTitle);
+$('copy').onclick = async () => {
+  if (!state) return;
+  const text = t.invite(state.host || 'uns', `${location.origin}/friends`, state.friendsPassword);
+  if (!await copyText(text)) return;
+  $('copy').textContent = t.copied; setTimeout(() => { $('copy').textContent = t.copy; }, 2000);
+};
 if (manage) $('out').onclick = () => { leave(); say(); };
 $('gateForm').onsubmit = async (e) => {
   e.preventDefault(); $('codeButton').disabled = true;
