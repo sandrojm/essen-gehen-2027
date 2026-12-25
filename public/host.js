@@ -29,7 +29,7 @@ const t = {
   pending: 'Tisch noch nicht reserviert', confirmed: 'Tisch reserviert', toDo: (n, open) => `${n === 1 ? 'Eine Buchung' : `${n} Buchungen`}, ${open ? `${open === 1 ? 'ein Tisch ist' : `${open} Tische sind`} noch zu reservieren.` : 'alle Tische sind reserviert.'}`, note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
   unsent: (n) => `${n === 1 ? 'Zu einer Anmeldung' : `Zu ${n} Anmeldungen`} ging noch keine Slack-Nachricht raus. Der Versand wird automatisch wiederholt.`,
   clash: 'In deinem Kalender steht jetzt', table: 'Restaurant (Gutschein erwähnen):', confirm: 'Als reserviert markieren', undo: 'Markierung entfernen', whatsapp: 'WhatsApp schreiben', toCalendar: 'In den Kalender',
-  tell: (b, r) => `Hoi ${b.name}! Der Tisch ist reserviert: ${r.name}, ${fmt(b.date)}, ${r.address}.`, callOff: 'Absagen', callOffSure: 'Wirklich absagen?', empty: 'Noch keine Buchungen. Sobald jemand bucht, kannst du die Buchung hier als reserviert markieren, dem Gast schreiben oder absagen.',
+  tell: (b, r) => `Hoi ${b.name}! Der Tisch ist reserviert: ${r.name}, ${fmt(b.date)} um [Uhrzeit], ${r.address}.`, copyTell: 'Bestätigung kopieren', tellNote: 'Ersetze [Uhrzeit] in der Bestätigung durch die reservierte Zeit.', callOff: 'Absagen', callOffSure: 'Wirklich absagen?', empty: 'Noch keine Buchungen. Sobald jemand bucht, kannst du die Buchung hier als reserviert markieren, dem Gast schreiben oder absagen.',
   noCalendar: 'Es ist noch kein Kalender verbunden. Abende, an denen zu Hause etwas los ist, können deshalb gebucht werden.', unread: (e) => `Der Kalender konnte nicht gelesen werden: ${e}.`, stale: 'Der letzte gute Stand gilt weiter.', paused: 'Anmeldungen bleiben zu, bis er gelesen werden kann.', waiting: 'Der Kalender wurde noch nicht gelesen. Danach öffnen die Anmeldungen.',
   read: (d) => `Zuletzt gelesen: ${d}.`, privacy: 'Freunde sehen nur, dass diese Abende nicht gehen, nie warum.', readNow: 'Kalender jetzt lesen', evenings: (n) => `${n} Abende durch den Kalender gesperrt`, open: 'Trotzdem öffnen', close: 'Wieder sperren',
   none: 'Noch keine.', remove: 'Entfernen', all: (n) => `Alle ${n} Restaurants`, booked: (d) => `Gebucht für ${d}`, visited: 'Als besucht markieren', free: 'Wieder freigeben', until: 'bis',
@@ -67,12 +67,12 @@ async function api(path = '', body) {
   return data;
 }
 // Browsers inside other apps, such as Slack's, can refuse the clipboard. Then the text appears, selected, to copy by hand.
-async function copyText(text) {
-  $('invite').hidden = true;
+async function copyText(text, box = $('invite')) {
+  box.hidden = true;
   try { await navigator.clipboard.writeText(text); return true; } catch { /* try the older way */ }
-  $('invite').value = text; $('invite').hidden = false; $('invite').focus(); $('invite').select();
+  box.value = text; box.hidden = false; box.focus(); box.select();
   if (!document.execCommand('copy')) return false;
-  $('invite').hidden = true;
+  box.hidden = true;
   return true;
 }
 // The code for the book with the password below it, as one picture to print or to save.
@@ -136,8 +136,8 @@ function draw() {
   const card = (b) => {
     const r = find(b.restaurant_id), phone = whatsappNumber(b.contact);
     return `<div class="card booking"><div><h3>${esc(r.name)}, ${esc(fmt(b.date))}</h3><p>${esc(b.name)}, ${esc(b.contact)}</p>${b.has_message ? `<p class="note">${esc(s.note(state.host))}</p>` : ''}
-    ${clash.has(b.date) && clash.get(b.date) !== dinnerTitle(b.name, r.name) ? `<p class="error">${s.clash}: ${esc(clash.get(b.date))}</p>` : ''}<p class="state ${esc(b.status)}">${esc(s[b.status])}</p><p class="note">${s.table} ${link(r)}</p></div>
-    <div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : `${phone ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(s.tell(b, r))}">${s.whatsapp}</a>` : ''}<button class="plain" data-booking="${b.id}" data-status="pending">${s.undo}</button>`}<a class="btn plain" target="_blank" rel="noopener" href="${esc(calendarLink(b, r))}">${s.toCalendar}</a><button class="plain" data-remove="${b.id}">${s.callOff}</button></div></div>`;
+    ${clash.has(b.date) && clash.get(b.date) !== dinnerTitle(b.name, r.name) ? `<p class="error">${s.clash}: ${esc(clash.get(b.date))}</p>` : ''}<p class="state ${esc(b.status)}">${esc(s[b.status])}</p><p class="note">${s.table} ${link(r)}</p>${b.status === 'pending' ? '' : `<p class="note">${s.tellNote}</p>`}</div>
+    <div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : `${phone ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(s.tell(b, r))}">${s.whatsapp}</a>` : ''}<button${phone ? ' class="plain"' : ''} data-tell="${b.id}">${s.copyTell}</button><button class="plain" data-booking="${b.id}" data-status="pending">${s.undo}</button>`}<a class="btn plain" target="_blank" rel="noopener" href="${esc(calendarLink(b, r))}">${s.toCalendar}</a><button class="plain" data-remove="${b.id}">${s.callOff}</button></div><textarea rows="4" aria-label="${s.copyTell}" readonly hidden></textarea></div>`;
   };
   bookings.innerHTML = (state.unsent ? `<p class="alert">${esc(s.unsent(state.unsent))}</p>` : '') + (state.bookings.length ? `<p>${s.toDo(state.bookings.length, state.bookings.filter((b) => b.status === 'pending').length)}</p>` : '') + (state.bookings.map(card).join('') || `<p>${s.empty}</p>`);
   map();
@@ -152,6 +152,12 @@ function draw() {
 
 $('content').onclick = async (e) => {
   const b = e.target.closest('button'); if (!b || b.form) return;
+  if (b.dataset.tell) {
+    const booking = state.bookings.find((x) => String(x.id) === b.dataset.tell), r = state.restaurants.find((x) => x.id === booking.restaurant_id);
+    if (!await copyText(t.tell(booking, r), b.closest('.booking').querySelector('textarea'))) return;
+    b.textContent = t.copied; setTimeout(() => { b.textContent = t.copyTell; }, 2000);
+    return;
+  }
   if (b.dataset.remove && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t.callOffSure; return; }
   const d = b.dataset, openLists = [...document.querySelectorAll('#content details')].map((x) => x.open); b.disabled = true;
   if (d.booking) await act('/booking', { id: Number(d.booking), status: d.status });
