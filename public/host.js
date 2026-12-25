@@ -16,6 +16,14 @@ const t = {
     'Hoi! Sandy schenkt mir Abende im Restaurant und zahlt die Rechnung. Hast du Lust, mit mir essen zu gehen? Such dir hier ein Restaurant und ein Datum aus. 💜',
     `${url}\nPasswort: ${pw}`,
   ].join('\n\n'), inviteTitle: 'Einladung zum Kopieren',
+  ask: 'Tisch reservieren', askNote: 'Text für alle Restaurants. Ersetze die Angaben in den eckigen Klammern hier oder nach dem Kopieren.', copyAsk: 'Text kopieren',
+  askText: [
+    'Guten Tag',
+    'Gerne möchte ich einen Tisch für 2 Personen reservieren, am [Datum] um [Uhrzeit], auf den Namen [Name].',
+    'Wir kommen mit dem Gutschein aus dem Buch «Essen gehn! Zürich 2026/27». Passt das für Sie an diesem Abend?',
+    'Vielen Dank für eine kurze Bestätigung. Wir freuen uns sehr auf den Besuch bei Ihnen!',
+    'Freundliche Grüsse\n[Name]',
+  ].join('\n\n'),
   qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa, das Passwort dazu steht darunter. Gedruckt landet er mitten auf der Etikette oben links (HERMA 8882, A4, 90 × 120 mm). Drucke in A4 und mit 100 %, nicht «An Seite anpassen».', qrPassword: (pw) => `Passwort: ${pw} ❤️`, qrAlt: 'QR-Code mit Passwort für /isa', print: 'Drucken', qrImage: 'Als Bild laden',
   gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
   pending: 'Tisch noch nicht reserviert', confirmed: 'Tisch reserviert', toDo: (n, open) => `${n === 1 ? 'Eine Buchung' : `${n} Buchungen`}, ${open ? `${open === 1 ? 'ein Tisch ist' : `${open} Tische sind`} noch zu reservieren.` : 'alle Tische sind reserviert.'}`, note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
@@ -163,6 +171,12 @@ if (manage) {
     e.preventDefault();
     const days = new FormData(e.target).getAll('day').map(Number);
     if (await act('/restaurant', { name: $('rName').value, address: $('rAddress').value, note: $('rNote').value, phone: $('rPhone').value, url: $('rUrl').value, days })) e.target.reset();
+  };
+  $('ask').value = t.askText;
+  $('copyAsk').onclick = async () => {
+    // Without the clipboard, the text stays selected in its own box.
+    try { await navigator.clipboard.writeText($('ask').value); } catch { $('ask').focus(); $('ask').select(); if (!document.execCommand('copy')) return; }
+    $('copyAsk').textContent = t.copied; setTimeout(() => { $('copyAsk').textContent = t.copyAsk; }, 2000);
   };
   $('print').onclick = () => window.print();
 }

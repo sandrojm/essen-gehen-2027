@@ -152,3 +152,4 @@ button.inline{display:inline;min-height:0;padding:0;border-radius:0;background:n
 .whole{white-space:nowrap}
 .left #copy{margin-top:20px}
 .left #invite{margin-inline:0}
+#ask{field-sizing:content;max-width:560px;margin:12px 0 16px}
