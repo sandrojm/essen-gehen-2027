@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { handle } from '../src/server.js';
 import { RESTAURANTS } from '../src/restaurants.js';
 import { addDays, FIRST_DAY, LAST_DAY, isDate, todayInZurich, whyNot } from '../public/dates.js';
+import { reservedMessage } from '../public/messages.js';
 
 let pg, env;
 before(async () => {
@@ -88,6 +89,13 @@ test('a booking takes its restaurant and its evening, and frees them again', asy
   const { id } = (await call('/api/host', null, env.HOST_PASSWORD)).bookings.find((b) => b.restaurant_id === 'zebra');
   assert.equal((await call('/api/manage/delete', { id }, env.MANAGE_PASSWORD)).status, 200);
   assert.equal((await book('capet', day)).status, 201);
+});
+
+test('every restaurant in the book has its own message, others get a general one', () => {
+  const texts = RESTAURANTS.map((r) => reservedMessage('Mia', 'Ana', r, 'Mi., 3. Feb. 2027'));
+  const jokes = texts.map((x) => x.split('\n\n')[2]), general = reservedMessage('Mia', 'Ana', { id: 'new', name: 'New', address: 'Weg 1' }, 'x').split('\n\n')[2];
+  assert.equal(new Set([...jokes, general]).size, RESTAURANTS.length + 1);
+  assert.ok(texts.every((x, i) => x.startsWith('Hoi Mia, hoi Ana!') && x.includes(RESTAURANTS[i].name) && x.includes('um XX:XX Uhr')));
 });
 
 test('two friends at the same moment: only one gets the restaurant', async () => {
