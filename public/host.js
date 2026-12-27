@@ -25,6 +25,7 @@ const t = {
     'Vielen Dank für eine kurze Bestätigung. Wir freuen uns sehr auf den Besuch bei Ihnen!',
     'Freundliche Grüsse\n[Name]',
   ].join('\n\n'),
+  group: 'Bild für die WhatsApp-Gruppen', groupText: 'Ein Gruppenbild für alle Chats. WhatsApp zeigt es rund, genau wie hier.',
   qr: 'QR-Code fürs Buch', qrText: 'Der Code öffnet /isa, das Passwort dazu steht darunter. Gedruckt landet er mitten auf der Etikette oben links (HERMA 8882, A4, 90 × 120 mm). Drucke in A4 und mit 100 %, nicht «An Seite anpassen».', qrPassword: (pw) => `Passwort: ${pw} ❤️`, qrAlt: 'QR-Code mit Passwort für /isa', print: 'Drucken', qrImage: 'Als Bild laden',
   gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
   pending: 'Tisch noch nicht reserviert', confirmed: 'Tisch reserviert', toDo: (n, open) => `${n === 1 ? 'Eine Buchung' : `${n} Buchungen`}, ${open ? `${open === 1 ? 'ein Tisch ist' : `${open} Tische sind`} noch zu reservieren.` : 'alle Tische sind reserviert.'}`, note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
