@@ -30,7 +30,7 @@ const t = {
   gate: manage ? 'Diese Seite ist für die Verwaltung' : 'Diese Seite ist nur für dich', gateText: manage ? 'Gib das Passwort für die Verwaltung ein.' : 'Gib dein Passwort ein.', code: 'Passwort', enter: 'Öffnen',
   pending: 'Tisch noch nicht reserviert', confirmed: 'Tisch reserviert', toDo: (n, open) => `${n === 1 ? 'Eine Buchung' : `${n} Buchungen`}, ${open ? `${open === 1 ? 'ein Tisch ist' : `${open} Tische sind`} noch zu reservieren.` : 'alle Tische sind reserviert.'}`, note: (h) => `Mit persönlicher Nachricht. Der Text steht nur ${h ? `auf der Seite von ${h}` : 'auf der anderen Seite'}.`,
   unsent: (n) => `${n === 1 ? 'Zu einer Anmeldung' : `Zu ${n} Anmeldungen`} ging noch keine Slack-Nachricht raus. Der Versand wird automatisch wiederholt.`,
-  clash: 'In deinem Kalender steht jetzt', table: 'Restaurant (Gutschein erwähnen):', confirm: 'Als reserviert markieren', undo: 'Markierung entfernen', whatsapp: 'WhatsApp schreiben', toCalendar: 'In den Kalender',
+  clash: 'In deinem Kalender steht jetzt', table: 'Restaurant (Gutschein erwähnen):', confirm: 'Als reserviert markieren', undo: 'Markierung entfernen', toCalendar: 'In den Kalender',
   copyTell: 'Nachricht kopieren', tellNote: (h) => `Die Nachricht ist für ${h || 'uns'} und den Gast. Ersetze XX:XX durch die reservierte Zeit.`, callOff: 'Absagen', callOffSure: 'Wirklich absagen?', empty: 'Noch keine Buchungen. Sobald jemand bucht, kannst du die Buchung hier als reserviert markieren, dem Gast schreiben oder absagen.',
   noCalendar: 'Es ist noch kein Kalender verbunden. Abende, an denen zu Hause etwas los ist, können deshalb gebucht werden.', unread: (e) => `Der Kalender konnte nicht gelesen werden: ${e}.`, stale: 'Der letzte gute Stand gilt weiter.', paused: 'Anmeldungen bleiben zu, bis er gelesen werden kann.', waiting: 'Der Kalender wurde noch nicht gelesen. Danach öffnen die Anmeldungen.',
   read: (d) => `Zuletzt gelesen: ${d}.`, privacy: 'Freunde sehen nur, dass diese Abende nicht gehen, nie warum.', readNow: 'Kalender jetzt lesen', evenings: (n) => `${n} Abende durch den Kalender gesperrt`, open: 'Trotzdem öffnen', close: 'Wieder sperren',
@@ -52,14 +52,6 @@ function ticket(b, r) {
   const nights = Math.round((Date.parse(b.date) - Date.parse(state.today)) / 864e5);
   return `<li class="ticket${nights < 0 ? ' past' : ''}"><div class="stub"><span>${part(b.date, { weekday: 'long' })}</span><b>${Number(b.date.slice(8))}</b><span>${part(b.date, { month: 'long' })}</span></div>
     <div class="body"><div>${nights >= 0 ? `<p class="soon">${t.sleeps(nights)}</p>` : ''}<h3>${esc(b.name)}</h3><p class="place"><b>${esc(r.name)}</b>${r.address ? `<br>${esc(r.address)}` : ''}</p></div>${b.message ? `<p class="wish">${esc(b.message)}</p>` : ''}</div></li>`;
-}
-
-// '079 123 45 67' becomes '41791234567'; '' when it is not a phone number.
-function whatsappNumber(contact) {
-  if (!/^[+\d\s()/.-]+$/.test(contact)) return '';
-  const n = contact.replace('(0)', '').replace(/[^+\d]/g, '').replace(/^(\+|00)/, 'x');
-  const full = n[0] === 'x' ? n.slice(1) : n[0] === '0' ? `41${n.slice(1)}` : '';
-  return /^\d{9,15}$/.test(full) ? full : '';
 }
 
 async function api(path = '', body) {
@@ -136,10 +128,10 @@ function draw() {
   const link = (r) => [r.phone && `<a href="tel:${esc(r.phone.replace(/[^+\d]/g, ''))}">${esc(r.phone)}</a>`, /^https?:\/\//.test(r.url) && `<a href="${esc(r.url)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(', ');
   const clash = new Map(state.calendar.days.filter((d) => !d.opened).map((d) => [d.date, d.title]));
   const card = (b) => {
-    const r = find(b.restaurant_id), phone = whatsappNumber(b.contact);
+    const r = find(b.restaurant_id);
     return `<div class="card booking"><div><h3>${esc(r.name)}, ${esc(fmt(b.date))}</h3><p>${esc(b.name)}, ${esc(b.contact)}</p>${b.has_message ? `<p class="note">${esc(s.note(state.host))}</p>` : ''}
     ${clash.has(b.date) && clash.get(b.date) !== dinnerTitle(b.name, r.name) ? `<p class="error">${s.clash}: ${esc(clash.get(b.date))}</p>` : ''}<p class="state ${esc(b.status)}">${esc(s[b.status])}</p><p class="note">${s.table} ${link(r)}</p>${b.status === 'pending' ? '' : `<p class="note">${esc(s.tellNote(state.host))}</p>`}</div>
-    <div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : `${phone ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(reservedMessage(state.host, b.name, r, fmt(b.date)))}">${s.whatsapp}</a>` : ''}<button${phone ? ' class="plain"' : ''} data-tell="${b.id}">${s.copyTell}</button><button class="plain" data-booking="${b.id}" data-status="pending">${s.undo}</button>`}<a class="btn plain" target="_blank" rel="noopener" href="${esc(calendarLink(b, r))}">${s.toCalendar}</a><button class="plain" data-remove="${b.id}">${s.callOff}</button></div><textarea rows="12" aria-label="${s.copyTell}" readonly hidden></textarea></div>`;
+    <div class="acts">${b.status === 'pending' ? `<button data-booking="${b.id}" data-status="confirmed">${s.confirm}</button>` : `<button data-tell="${b.id}">${s.copyTell}</button><button class="plain" data-booking="${b.id}" data-status="pending">${s.undo}</button>`}<a class="btn plain" target="_blank" rel="noopener" href="${esc(calendarLink(b, r))}">${s.toCalendar}</a><button class="plain" data-remove="${b.id}">${s.callOff}</button></div><textarea rows="12" aria-label="${s.copyTell}" readonly hidden></textarea></div>`;
   };
   bookings.innerHTML = (state.unsent ? `<p class="alert">${esc(s.unsent(state.unsent))}</p>` : '') + (state.bookings.length ? `<p>${s.toDo(state.bookings.length, state.bookings.filter((b) => b.status === 'pending').length)}</p>` : '') + (state.bookings.map(card).join('') || `<p>${s.empty}</p>`);
   map();
